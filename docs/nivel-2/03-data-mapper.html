@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Data Mapper</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../assets/caderno.css">
+<style>
+/* Layout: família visual do caderno, acento ardósia para os patterns de arquitetura (teal = comportamentais, âmbar = estruturais, violeta = criacionais).
+   Ordem das seções em toda página: simulador → o problema (antes) → estrutura → fluxo → depois → Java moderno →
+   quando não usar → vizinhos → onde aparece → entrevista → rodando o exemplo. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --fg: #18202B; --muted: #5A6678; --line: #D5DCE5;
+  --accent: #4B5D73; --accent-soft: #E3E9F0;
+  --ok: #1B8656; --ok-soft: #DDF1E6; --warn: #A86A00; --warn-soft: #F8EBCF; --bad: #C13838; --bad-soft: #F8E0E0;
+  --code-bg: #E9EDF2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+    --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+    --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1318; --surface: #171D24; --fg: #E3E8EE; --muted: #9BA7B5; --line: #2B3440;
+  --accent: #9DB0C6; --accent-soft: #1F2A36; --ok: #3EC085; --ok-soft: #12301F;
+  --warn: #E8B04A; --warn-soft: #3A2C10; --bad: #F26B6B; --bad-soft: #3A1717; --code-bg: #12171D;
+  color-scheme: dark;
+}
+</style>
+<style>
+/* Complemento desta página: catálogo, log de SQL, colunas da tabela e arquivos que a migração toca. */
+.orders td, .orders th { font-size: 0.78rem; }
+.orders td.mono { font-family: var(--font-mono); font-size: 0.74rem; }
+.orders td.bad { color: var(--bad); font-weight: 600; }
+.orders td.muted { color: var(--muted); font-size: 0.72rem; }
+.orders tr.err td { background: var(--bad-soft); color: var(--bad); font-family: var(--font-mono); font-size: 0.74rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { font-size: 0.8rem; padding: 5px 11px; }
+.actions button:disabled { opacity: 0.45; cursor: not-allowed; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.kpi b { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi.bad { border-color: var(--bad); background: var(--bad-soft); } .kpi.bad b { color: var(--bad); }
+.kpi.ok { border-color: var(--ok); } .kpi.ok b { color: var(--ok); }
+.sql { list-style: none; margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 8px; font: 0.72rem var(--font-mono); display: flex; flex-direction: column; gap: 2px; max-height: 15em; overflow: auto; }
+.sql li { overflow-wrap: anywhere; }
+.sql li.app { color: var(--accent); font-weight: 600; }
+.sql li.bad { color: var(--bad); font-weight: 600; }
+.sql li.ok { color: var(--ok); font-weight: 600; }
+.knows { display: flex; flex-wrap: wrap; gap: 6px; }
+.knows span { font: 500 0.72rem var(--font-mono); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.knows span.on { border-color: var(--accent); color: var(--fg); background: var(--accent-soft); }
+.knows span.bad { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+.files .note-t { color: var(--muted); font-size: 0.72rem; }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../nivel-1/01-service-layer.html">01 Service Layer</a>
+    <a href="../nivel-1/02-dto.html">02 DTO</a>
+    <a href="03-data-mapper.html" aria-current="page">03 Data Mapper</a>
+    <a href="04-identity-map.html">04 Identity Map</a>
+    <a href="05-unit-of-work.html">05 Unit of Work</a>
+    <a href="06-optimistic-offline-lock.html">06 Optimistic Offline Lock</a>
+    <a href="../nivel-3/07-ports-and-adapters.html">07 Ports &amp; Adapters</a>
+    <a href="../nivel-3/08-clean-architecture.html">08 Clean Architecture</a>
+    <a href="../nivel-4/09-vertical-slices.html">09 Vertical Slice Architecture</a>
+    <a href="../nivel-4/10-modular-monolith.html">10 Monolito modular</a>
+  </nav>
+  <span class="eyebrow">03 · Nível 2 · Persistência · PoEAA</span>
+  <h1>Data Mapper</h1>
+  <p class="lede">Um Data Mapper é a camada que move dados entre os objetos do domínio e o banco, mantendo os dois independentes: o objeto não sabe que existe tabela,
+    e a tabela não precisa ter o formato do objeto. O exemplo é o catálogo de uma loja, escrito primeiro como Active Record, em que o produto é a própria linha
+    e a regra de preço mora ao lado do SQL.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Migre o esquema, teste a regra e salve uma promoção</h2>
+  <p class="hint">Roteiro: no "antes", olhe a coluna "disponível" dos digitais e teste a regra de preço. Depois migre o esquema (o preço passa a ser guardado em centavos)
+    e conte os preços errados. Salve a promoção de 20% no teclado e veja quais colunas voltaram. Repita no Data Mapper e no moderno, e por fim insira um vale-presente.</p>
+  <div class="sim">
+    <div class="toolbar">
+      <div>
+        <span class="group-label">Implementação</span>
+        <div class="seg" role="group" aria-label="Implementação">
+          <button type="button" data-impl="before" aria-pressed="false">antes: Active Record</button>
+          <button type="button" data-impl="after" aria-pressed="true">Data Mapper</button>
+          <button type="button" data-impl="modern" aria-pressed="false">moderno: records selados</button>
+        </div>
+      </div>
+      <button type="button" id="reset">recomeçar</button>
+    </div>
+    <div class="board">
+      <div class="card">
+        <h3>Catálogo como o código o lê <span id="schema">esquema v1</span></h3>
+        <div class="table-wrap">
+          <table class="t orders">
+            <thead><tr><th>produto</th><th>objeto</th><th>venda</th><th>disponível</th><th>campos do objeto</th></tr></thead>
+            <tbody id="catalog"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button type="button" data-act="migrate" id="btn-migrate">migrar esquema: price → price_cents</button>
+          <button type="button" data-act="test">testar a regra de preço</button>
+          <button type="button" data-act="promo">P-1: promoção de 20% e salvar</button>
+          <button type="button" data-act="gift" id="btn-gift">inserir vale-presente (kind GIFT_CARD)</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi" id="k-wrong"><span>preços de venda errados</span><b id="wrong">0</b></div>
+          <div class="kpi" id="k-q"><span>idas ao banco na última ação</span><b id="q">0</b></div>
+          <div class="kpi" id="k-dom"><span>arquivos de domínio a mudar na migração</span><b id="dom">0</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>O que foi ao banco</h3>
+        <ul class="sql" id="sql" aria-live="polite"></ul>
+        <h3>Colunas de products</h3>
+        <div class="knows" id="cols"></div>
+        <h3>Arquivos e a migração</h3>
+        <ul class="files" id="files"></ul>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="before-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="before-h">Antes: o produto é a linha, com SQL e regra juntos</h2>
+  <p>No Active Record, cada objeto embrulha uma linha da tabela e sabe se carregar e se gravar. Funciona bem enquanto o objeto e a tabela têm o mesmo formato
+    e a regra é pouca. Aqui a tabela guarda físicos e digitais juntos, com colunas nulas, e o preço em reais <code>double</code>. Tudo isso entra no objeto.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">datamapper/before/Product.java</span>
+<pre><span class="k">private</span> Product(Database db, Map&lt;String, Object&gt; row) {
+  ...
+<span class="bad">  <span class="k">this</span>.price = ((Number) row.getOrDefault("price", 0)).doubleValue();</span>
+<span class="bad">  <span class="k">this</span>.stock = row.get("stock") == <span class="k">null</span> ? 0 : (Integer) row.get("stock");</span>
+}
+
+<span class="k">public static</span> Product find(Database db, String id) { ... }
+<span class="k">public void</span> save() { ... changes.put("price", price); ... }
+
+<span class="k">public long</span> salePriceCents() {
+  <span class="k">double</span> promo = price * (100 - promoPct) / 100.0;
+  <span class="k">double</span> floor = cost * 1.10;
+  <span class="k">return</span> Math.round(Math.max(promo, floor) * 100);
+}
+<span class="k">public boolean</span> isAvailable() { <span class="k">return</span> stock &gt; 0; }</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída dos cenários 1 e 2</span>
+<pre>P-3  E-book Java moderno  DIGITAL   venda R$ 59,90   <span class="bad">esgotado</span>
+P-4  Curso em vídeo       DIGITAL   venda R$ 199,20  <span class="bad">esgotado</span>
+✗ e-book (digital) está sempre disponível
+<span class="bad">💥 6 idas ao banco para testar uma conta</span>
+
+ALTER TABLE products ADD price_cents BIGINT,
+  ADD currency CHAR(3), DROP price
+P-1  Teclado mecânico     venda <span class="bad">R$ 154,00</span>  💥 deveria ser R$ 359,10
+P-2  Mouse sem fio        venda R$ 104,50
+P-3  E-book Java moderno  venda <span class="bad">R$ 5,50</span>    💥 deveria ser R$ 59,90
+P-4  Curso em vídeo       venda <span class="bad">R$ 33,00</span>   💥 deveria ser R$ 199,20
+<span class="bad">💥 3 de 4 preços errados</span>
+
+UPDATE products SET {<span class="bad">price=0.0</span>, cost=140.0, promo_pct=20}
+  WHERE id = 'P-1'</pre>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note bad"><h3>O objeto tem o formato da tabela</h3><p>O e-book carrega estoque, peso e link, e o estoque nulo virou zero: os dois produtos digitais aparecem esgotados. Ter tipos diferentes numa tabela só exige que o objeto seja diferente da linha.</p></div>
+    <div class="note bad"><h3>A migração chega na regra</h3><p>Trocar <code>price</code> por <code>price_cents</code> é uma mudança de banco, mas a classe a abrir é a da regra de preço. Até alguém abrir, o <code>getOrDefault</code> lê zero e o piso de margem vira o preço, sem erro nenhum.</p></div>
+    <div class="note bad"><h3>Testar a regra exige banco</h3><p>Não existe <code>Product</code> sem linha: cada teste de uma conta de promoção faz um INSERT e um SELECT. E o <code>save()</code> continua gravando a coluna velha.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="struct-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="struct-h">O mapper conhece os dois lados; os dois lados não se conhecem</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 350" role="img" aria-labelledby="struct-t">
+        <title id="struct-t">Diagrama: no domínio, Product abstrato com PhysicalProduct e DigitalProduct, sem dependência para fora. Na camada de mapeamento, ProductMapper cria e lê os produtos e fala com o Database; ProductMapperV1 estende ProductMapper trocando só readPrice e writePrice. Um repositório ou serviço usa o ProductMapper.</title>
+        <defs>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 L11 6 L1 11 Z" class="mk-hollow"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <rect x="10" y="10" width="420" height="250" rx="10" class="box-soft"/>
+        <text x="24" y="32" class="t-accent">DOMÍNIO · não conhece o banco</text>
+        <rect x="90" y="48" width="260" height="92" rx="8" class="box-accent"/>
+        <text x="220" y="68" text-anchor="middle" class="t-stereo">«abstract»</text>
+        <text x="220" y="86" text-anchor="middle" class="t-title">Product</text>
+        <text x="102" y="106" class="t-mono">long priceCents, costCents</text>
+        <text x="102" y="122" class="t-mono">salePriceCents() · changePromo()</text>
+        <rect x="30" y="190" width="180" height="56" rx="6" class="box"/>
+        <text x="120" y="212" text-anchor="middle" class="t-mono">PhysicalProduct</text>
+        <text x="120" y="232" text-anchor="middle" class="t-small">stock, weightGrams</text>
+        <rect x="230" y="190" width="180" height="56" rx="6" class="box"/>
+        <text x="320" y="212" text-anchor="middle" class="t-mono">DigitalProduct</text>
+        <text x="320" y="232" text-anchor="middle" class="t-small">downloadUrl</text>
+        <path d="M120 190 V166 H220 V142" class="edge" marker-end="url(#tri)"/><path d="M320 190 V166 H220" class="edge"/>
+
+        <text x="470" y="32" class="t-accent">MAPEAMENTO · conhece os dois</text>
+        <rect x="500" y="48" width="330" height="108" rx="8" class="box-accent"/>
+        <text x="665" y="70" text-anchor="middle" class="t-title">ProductMapper</text>
+        <text x="512" y="92" class="t-mono">find(id) · findAll() · insert(p) · update(p)</text>
+        <text x="512" y="110" class="t-mono">toProduct(row): switch (kind)</text>
+        <text x="512" y="128" class="t-mono">toRow(p) · readPrice · writePrice</text>
+        <text x="512" y="146" class="t-small">o único lugar com nome de coluna</text>
+        <path d="M500 100 H352" class="edge-dash" marker-end="url(#arr)"/>
+        <text x="426" y="94" text-anchor="middle" class="t-small">cria e lê</text>
+        <rect x="560" y="200" width="210" height="44" rx="6" class="box"/>
+        <text x="665" y="220" text-anchor="middle" class="t-mono">ProductMapperV1</text>
+        <text x="665" y="236" text-anchor="middle" class="t-small">readPrice/writePrice de price</text>
+        <path d="M665 200 V158" class="edge" marker-end="url(#tri)"/>
+        <rect x="500" y="290" width="150" height="40" rx="6" class="box-soft"/><text x="575" y="315" text-anchor="middle" class="t-mono">Database</text>
+        <path d="M540 156 V288" class="edge" marker-end="url(#arr)"/>
+        <rect x="700" y="290" width="180" height="40" rx="6" class="box"/><text x="790" y="308" text-anchor="middle" class="t-mono">Repository / serviço</text><text x="790" y="324" text-anchor="middle" class="t-small">usa o mapper</text>
+        <path d="M800 290 V158" class="edge" marker-end="url(#arr)"/>
+        <text x="24" y="290" class="t-small">Nenhuma seta sai do domínio: Product compila</text>
+        <text x="24" y="306" class="t-small">e é testado sem a pasta de infraestrutura.</text>
+      </svg>
+    </div>
+    <figcaption>Fowler (PoEAA) define o Data Mapper como uma camada de mapeadores que move dados entre objetos e banco, mantendo-os independentes entre si e do próprio mapper.
+      A herança do domínio (físico × digital) e a forma da tabela (uma tabela só, com <code>kind</code>) deixam de precisar ser iguais: o mapper traduz.
+      O <code>ProductMapperV1</code> mostra o tamanho da migração: dois métodos.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="flow-h">
+  <span class="eyebrow">Fluxo</span>
+  <h2 id="flow-h">Carregar o e-book e salvar uma promoção</h2>
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 900 300" role="img" aria-labelledby="flow-t">
+        <title id="flow-t">Diagrama de sequência: o serviço chama find P-3 no ProductMapper, que faz SELECT no Database, recebe a linha, decide pelo kind DIGITAL e cria um DigitalProduct; o serviço chama changePromo no produto e update no mapper, que monta a linha com toRow e faz UPDATE.</title>
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker></defs>
+        <rect x="20" y="16" width="140" height="40" rx="6" class="box"/><text x="90" y="41" text-anchor="middle" class="t-title">serviço</text>
+        <rect x="260" y="16" width="180" height="40" rx="6" class="box-accent"/><text x="350" y="41" text-anchor="middle" class="t-title">ProductMapper</text>
+        <rect x="530" y="16" width="130" height="40" rx="6" class="box-soft"/><text x="595" y="41" text-anchor="middle" class="t-title">Database</text>
+        <rect x="730" y="16" width="150" height="40" rx="6" class="box"/><text x="805" y="41" text-anchor="middle" class="t-title">P-3 : Digital</text>
+        <line x1="90" y1="56" x2="90" y2="292" class="life"/><line x1="350" y1="56" x2="350" y2="292" class="life"/>
+        <line x1="595" y1="56" x2="595" y2="292" class="life"/><line x1="805" y1="56" x2="805" y2="292" class="life"/>
+        <path d="M90 82 H348" class="edge" marker-end="url(#a2)"/><text x="220" y="76" text-anchor="middle" class="t-mono">find("P-3")</text>
+        <path d="M350 104 H593" class="edge" marker-end="url(#a2)"/><text x="472" y="98" text-anchor="middle" class="t-mono">SELECT products</text>
+        <path d="M595 124 H352" class="edge-dash" marker-end="url(#a2)"/><text x="472" y="140" text-anchor="middle" class="t-small">linha: kind = DIGITAL, stock = null</text>
+        <path d="M350 160 H803" class="edge" marker-end="url(#a2)"/><text x="577" y="154" text-anchor="middle" class="t-mono">new DigitalProduct(..., downloadUrl)</text>
+        <path d="M350 178 H92" class="edge-dash" marker-end="url(#a2)"/><text x="220" y="194" text-anchor="middle" class="t-small">DigitalProduct, disponível</text>
+        <path d="M90 214 H803" class="edge" marker-end="url(#a2)"/><text x="447" y="208" text-anchor="middle" class="t-mono">changePromo(20)</text>
+        <path d="M90 244 H348" class="edge" marker-end="url(#a2)"/><text x="220" y="238" text-anchor="middle" class="t-mono">update(p)</text>
+        <path d="M350 270 H593" class="edge" marker-end="url(#a2)"/><text x="472" y="264" text-anchor="middle" class="t-mono">toRow(p) → UPDATE</text>
+        <text x="620" y="290" class="t-small">o produto nunca vê a linha</text>
+      </svg>
+    </div>
+    <figcaption>O <code>switch</code> sobre <code>kind</code> e os nulos da tabela ficam dentro do mapper. O serviço trabalha só com <code>DigitalProduct</code>,
+      e a regra (<code>changePromo</code>) roda no objeto, sem nenhuma ida ao banco. A volta (<code>toRow</code>) é o mesmo mapeamento no outro sentido.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="after-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="after-h">Domínio puro, mapper com as colunas, migração em dois métodos</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">datamapper/after/ProductMapper.java</span>
+<pre><span class="k">protected</span> Product toProduct(Map&lt;String, Object&gt; row) {
+  <span class="k">long</span> price = readPrice(row);
+  <span class="k">long</span> cost = Math.round(((Number) row.get("cost")).doubleValue() * 100);
+  ...
+  <span class="k">return switch</span> (kind) {
+    <span class="k">case</span> "PHYSICAL" -> <span class="k">new</span> PhysicalProduct(id, name, price, cost, promo,
+                          (Integer) row.get("stock"), (Integer) row.get("weight_g"));
+    <span class="k">case</span> "DIGITAL" -> <span class="k">new</span> DigitalProduct(id, name, price, cost, promo,
+                          (String) row.get("download_url"));
+    <span class="k">default</span> -> <span class="k">throw new</span> IllegalStateException("kind desconhecido ...");
+  };
+}
+
+<span class="c">// o que a migração v1 → v2 mudou: só estes dois métodos</span>
+<span class="hl"><span class="k">protected long</span> readPrice(Map&lt;String, Object&gt; row) {
+  <span class="k">return</span> (Long) row.get("price_cents");
+}</span>
+<span class="hl"><span class="k">protected void</span> writePrice(Product p, Map&lt;String, Object&gt; row) {
+  row.put("price_cents", p.priceCents()); row.put("currency", "BRL");
+}</span></pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">datamapper/after/PricingChecks.java</span>
+<pre>Product mouse = <span class="k">new</span> PhysicalProduct("T-2", "Mouse", 12_990, 9_500, 30, 0, 120);
+check("margem mínima segura o mouse em R$ 104,50",
+      mouse.salePriceCents() == 10_450);</pre>
+      <span class="file-tag">saída do cenário 3</span>
+<pre>✓ promoção de 10% no teclado: R$ 359,10
+✓ margem mínima segura o mouse em R$ 104,50
+✓ e-book (digital) está sempre disponível
+✓ mouse com estoque 0 está indisponível
+✓ promoção acima de 90% é recusada
+<span class="hl">5 verificações, 0 idas ao banco.</span>
+
+A mesma migração
+ProductMapperV1.findAll() → NullPointerException:
+  a coluna price não existe mais
+P-1  Teclado mecânico     PhysicalProduct venda R$ 359,10  disponível
+...
+P-1 relido → venda R$ 319,20
+<span class="hl">Arquivos que a migração tocou: ProductMapper.java (2 métodos).</span></pre>
+    </div>
+  </div>
+  <p>A migração ainda quebra alguma coisa, e isso é bom: o mapper antigo falha alto, na primeira leitura, em vez de devolver produtos com preço zero.
+    O conserto fica num arquivo que só existe para isso, e o domínio, os testes de regra e quem usa o produto não mudam.</p>
+  <h3>Gateway, Active Record e Data Mapper</h3>
+  <p>São três respostas para "quem fala com o banco". A diferença está em quem conhece o SQL, quem conhece a regra e se o objeto precisa ter o formato da tabela.</p>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Quem conhece o SQL</th><th>Quem conhece a regra</th><th>Objeto = tabela?</th><th>Testar a regra sem banco</th></tr></thead>
+      <tbody>
+        <tr><td>Table Data Gateway</td><td>um objeto por tabela (<code>ProductGateway.findById</code> devolve linhas)</td><td>outro código, em geral um Transaction Script</td><td>não há objeto de domínio</td><td>sim, se a regra estiver separada</td></tr>
+        <tr><td>Row Data Gateway</td><td>um objeto por linha, só com acesso a dados</td><td>outro código</td><td>sim</td><td>sim, se a regra estiver separada</td></tr>
+        <tr><td>Active Record (before)</td><td>o próprio objeto de domínio</td><td>o mesmo objeto</td><td>sim</td><td>não</td></tr>
+        <tr class="us"><td>Data Mapper (after)</td><td>o mapper</td><td>o objeto de domínio</td><td>não precisa ser</td><td>sim</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Um gateway para serviços externos (o <code>PaymentGateway</code> do 26) é a mesma ideia aplicada a uma API em vez de uma tabela: um objeto que encapsula o acesso
+    e fala a língua de quem chama, como o <a href="https://flaviolovatti.github.io/design-pattern-learning/structural/11-adapter.html">Adapter (design-pattern-learning, 11)</a>.</p>
+</section>
+
+<section aria-labelledby="modern-h">
+  <span class="eyebrow">Java moderno</span>
+  <h2 id="modern-h">Records selados e o mapeamento como um par de funções</h2>
+  <p>Com o domínio em records selados, físico e digital são tipos de verdade, e cada um tem só os seus campos. O mapeamento vira dado: um <code>Mapping</code> com
+    a tabela, a chave, uma função linha → objeto e outra objeto → linha, e uma <code>Table&lt;T&gt;</code> genérica faz o resto. A escrita é um <code>switch</code> sobre o tipo selado, sem <code>default</code>.</p>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">datamapper/modern/Catalog.java</span>
+<pre><span class="k">public sealed interface</span> Product <span class="k">permits</span> Physical, Digital {
+  Money price(); Money cost(); <span class="k">int</span> promoPct(); ...
+  <span class="k">default</span> Money salePrice() {
+    <span class="k">return</span> price().percent(100 - promoPct()).max(cost().percent(110));
+  }
+}
+<span class="k">public record</span> Physical(..., <span class="k">int</span> stock, <span class="k">int</span> weightGrams) <span class="k">implements</span> Product { }
+<span class="k">public record</span> Digital(..., String downloadUrl) <span class="k">implements</span> Product { }
+
+<span class="k">public record</span> Mapping&lt;T&gt;(String table, Function&lt;T, String&gt; id,
+    RowMapper&lt;T&gt; fromRow, Function&lt;T, Map&lt;String, Object&gt;&gt; toRow) { }
+
+<span class="k">public static final</span> Mapping&lt;Product&gt; PRODUCTS =
+    <span class="k">new</span> Mapping&lt;&gt;("products", Product::id, Catalog::read, Catalog::write);
+
+<span class="k">private static</span> Map&lt;String, Object&gt; write(Product p) {
+  ...
+<span class="hl">  <span class="k">switch</span> (p) {   <span class="c">// sem default: um caso por tipo selado</span>
+    <span class="k">case</span> Physical ph -> { r.put("kind", "PHYSICAL"); r.put("stock", ph.stock()); ... }
+    <span class="k">case</span> Digital d   -> { r.put("kind", "DIGITAL"); r.put("download_url", d.downloadUrl()); ... }
+  }</span>
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">saída do cenário 4</span>
+<pre>Tabela única, tipos separados
+P-1  Teclado mecânico     venda R$ 359,10  disponível  estoque 12, 900 g
+P-2  Mouse sem fio        venda R$ 104,50  esgotado    estoque 0, 120 g
+P-3  E-book Java moderno  venda R$ 59,90   disponível  https://loja/dl/ebook-java
+P-4  Curso em vídeo       venda R$ 199,20  disponível  https://loja/dl/curso
+
+Ida e volta
+INSERT INTO products [id, name, price_cents, currency, cost, ...]
+find("P-6") → Digital P-6, venda R$ 19,90, https://loja/dl/planilha
+igual ao original? true (records comparam por valor)
+
+Um kind que o código não conhece
+<span class="hl">findAll() → kind desconhecido em P-5: GIFT_CARD</span></pre>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Desenho</th><th>Formato do objeto</th><th>Migração de esquema</th><th>Teste da regra</th><th>Tipo novo de produto</th></tr></thead>
+      <tbody>
+        <tr><td>Active Record (before)</td><td>o da tabela, com colunas nulas</td><td>abre a classe da regra; até lá, preço zero em silêncio</td><td>INSERT + SELECT por teste</td><td>entra como produto qualquer, sem erro</td></tr>
+        <tr class="us"><td>Data Mapper (after)</td><td>hierarquia própria</td><td>dois métodos no mapper; o antigo falha alto</td><td>com <code>new</code>, sem banco</td><td>leitura recusa; escrita cai no <code>else</code> em runtime</td></tr>
+        <tr class="us"><td>Records + Mapping (modern)</td><td>tipos selados, só os campos de cada um</td><td>as duas funções do <code>Mapping</code></td><td>idem, e <code>equals</code> por valor</td><td>leitura recusa; escrita não compila</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="when-h">
+  <span class="eyebrow">Trade-offs</span>
+  <h2 id="when-h">Quando não usar, e o que o pattern não resolve</h2>
+  <div class="notes">
+    <div class="note warn"><h3>Domínio com formato de tabela</h3><p>Se cada classe é uma tabela, com as mesmas colunas e quase nenhuma regra, o Active Record é mais curto e mais fácil de ler. O mapper só se paga quando os dois formatos divergem.</p></div>
+    <div class="note warn"><h3>Escrever mapper à mão</h3><p>Cada coluna aparece duas vezes (ler e gravar), e esquecer uma no <code>toRow</code> apaga dado em silêncio. Por isso quase todo projeto usa um ORM ou um gerador; o teste de ida e volta é obrigatório.</p></div>
+    <div class="note warn"><h3>Carregamento e identidade</h3><p>O mapper não sabe se o produto já foi carregado nesta requisição nem o que mudou desde a leitura. Isso é o <a href="04-identity-map.html">Identity Map (04)</a> e o <a href="05-unit-of-work.html">Unit of Work (05)</a>, que costumam vir junto.</p></div>
+    <div class="note warn"><h3>Relacionamentos</h3><p>Mapear um objeto é fácil; mapear um grafo (pedido → itens → produto) traz carregamento preguiçoso, N+1 e ciclos. É onde os ORMs ganham, e também onde mais surpreendem.</p></div>
+    <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Regras que precisam de teste sem banco, herança ou value objects no domínio que a tabela não representa, e um esquema que muda por razões que não são de negócio.</p></div>
+    <div class="note ok"><h3>Repository por cima</h3><p>O mapper é mecânico (linha ↔ objeto). O <a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/24-repository.html">Repository (design-pattern-learning, 24)</a> fica acima dele e fala a língua do domínio: <code>productsOnSale()</code>, não <code>findAll()</code>.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="near-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="near-h">Data Mapper e os patterns que se parecem com ele</h2>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Pattern</th><th>Relação com Data Mapper</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/24-repository.html">Repository (design-pattern-learning, 24)</a></td><td>A coleção na língua do domínio, por agregado. Por baixo, usa um Data Mapper (ou um ORM) para converter linhas em objetos.</td></tr>
+        <tr><td>Active Record</td><td>A alternativa: objeto e linha são a mesma coisa. Mais simples quando os formatos coincidem; é o <code>before</code> deste exemplo.</td></tr>
+        <tr><td>Table / Row Data Gateway</td><td>Isolam o SQL, mas não convertem para objetos de domínio. Um mapper pode usar um gateway por baixo.</td></tr>
+        <tr><td><a href="04-identity-map.html">Identity Map (04)</a></td><td>Fica dentro ou ao lado do mapper e garante um objeto por id na sessão.</td></tr>
+        <tr><td><a href="05-unit-of-work.html">Unit of Work (05)</a></td><td>Registra o que mudou e chama o <code>insert</code>/<code>update</code> dos mappers no commit, na ordem certa.</td></tr>
+        <tr><td><a href="../nivel-1/02-dto.html">DTO (02)</a></td><td>O mesmo problema na outra borda: o Assembler mapeia domínio ↔ formato da API, como o mapper faz com o banco.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/structural/11-adapter.html">Adapter (design-pattern-learning, 11)</a></td><td>O mapper é um adaptador entre duas representações; a diferença é que ele trabalha nos dois sentidos e conhece as duas.</td></tr>
+        <tr><td><a href="../nivel-3/07-ports-and-adapters.html">Ports &amp; Adapters (07)</a></td><td>O mapper mora no adaptador de persistência; o domínio fica no núcleo, sem depender dele.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>Ninguém escreve todos os mappers à mão: o mercado usa um ORM (Hibernate) ou um gerador a partir do esquema (jOOQ). O que continua sendo decisão do time é o que o exemplo mostra: como representar herança e value objects nas colunas, e como mudar o esquema sem quebrar o domínio nem a versão que ainda está rodando.</p>
+    <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>JPA / Hibernate</td><td><code>@Entity</code>, <code>@Column</code>, <code>@Inheritance(SINGLE_TABLE)</code> + <code>@DiscriminatorColumn("kind")</code></td><td>Um Data Mapper genérico, configurado por anotações. A herança de tabela única deste exemplo, pronta.</td></tr>
+        <tr><td>JPA</td><td><code>@Embedded</code>, <code>AttributeConverter</code></td><td>Mapeiam um <code>Money</code> para duas colunas, ou centavos para reais, sem o domínio saber.</td></tr>
+        <tr><td>Spring JDBC</td><td><code>RowMapper&lt;T&gt;</code>, <code>JdbcClient.query(...).query(mapper)</code></td><td>O mesmo <code>RowMapper</code> funcional do moderno, como lambda.</td></tr>
+        <tr><td>jOOQ</td><td><code>RecordMapper</code>, <code>into(Product.class)</code></td><td>SQL tipado e mapeamento explícito para records.</td></tr>
+        <tr><td>MyBatis</td><td><code>&lt;resultMap&gt;</code>, <code>&lt;discriminator&gt;</code></td><td>Mapeamento em XML ou anotação, com discriminador para herança.</td></tr>
+        <tr><td>Rails, Django (outra linguagem)</td><td><code>ActiveRecord::Base</code>, <code>models.Model</code></td><td>O Active Record como padrão do framework, o oposto deste exemplo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="cases">
+    <div class="case"><span class="who">Hibernate · herança e embutidos</span><h3>O ProductMapper configurado por anotações</h3>
+      <p><b>Problema:</b> produtos físicos e digitais com campos diferentes, e preço como <code>Money</code> no domínio.</p>
+      <p><b>Escolha:</b> <code>@Inheritance(SINGLE_TABLE)</code> com coluna discriminadora, e <code>@Embedded</code> ou <code>AttributeConverter</code> para os value objects.</p>
+      <p><b>Por quê:</b> uma tabela, uma consulta, e o domínio continua com tipos próprios.</p>
+      <p><b>Trade-off:</b> colunas de um subtipo ficam nulas para os outros, então restrições <code>NOT NULL</code> por subtipo precisam ser <code>CHECK</code> no banco ou validação no domínio.</p></div>
+    <div class="case"><span class="who">Flyway · Liquibase · expandir e contrair</span><h3>Migrar sem parar a loja</h3>
+      <p><b>Problema:</b> renomear <code>price</code> para <code>price_cents</code> enquanto a versão antiga ainda roda em metade dos servidores.</p>
+      <p><b>Escolha:</b> expandir (criar a coluna nova e gravar nas duas), migrar os dados, trocar a leitura, e só depois contrair (apagar a antiga) num deploy seguinte.</p>
+      <p><b>Por quê:</b> é o <code>ProductMapperV1</code> do exemplo: o mapper absorve a mudança, e o domínio nem percebe.</p>
+      <p><b>Trade-off:</b> uma mudança simples vira três deploys, e a coluna duplicada precisa de prazo para sumir.</p></div>
+    <div class="case"><span class="who">jOOQ · geração de código</span><h3>O esquema vira código tipado</h3>
+      <p><b>Problema:</b> SQL em string quebra em tempo de execução quando uma coluna muda.</p>
+      <p><b>Escolha:</b> o jOOQ gera classes a partir do esquema migrado; o mapper usa <code>PRODUCT.PRICE_CENTS</code> e não <code>"price"</code>.</p>
+      <p><b>Por quê:</b> renomear a coluna quebra a compilação do mapper, e não o catálogo em produção.</p>
+      <p><b>Trade-off:</b> o build precisa de um banco (ou de um container) para gerar o código.</p></div>
+    <div class="case"><span class="who">Spring Data JDBC</span><h3>Mapper sem mágica</h3>
+      <p><b>Problema:</b> carregamento preguiçoso, proxies e dirty checking surpreendendo o time.</p>
+      <p><b>Escolha:</b> mapeamento por agregado, sem lazy loading e sem contexto de persistência: carregar traz o agregado inteiro, salvar grava o agregado inteiro.</p>
+      <p><b>Por quê:</b> o comportamento do mapper fica previsível, próximo do exemplo escrito à mão.</p>
+      <p><b>Trade-off:</b> salvar um agregado com coleção pode apagar e reinserir as linhas filhas; agregados grandes ficam caros.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>As configurações abaixo decidem como cada campo vira coluna e como o esquema muda com segurança. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>JPA</td><td class="param"><code>@Enumerated</code></td><td>grava o enum como posição ou como nome</td><td><code>ORDINAL</code></td><td>inserir uma constante no meio do enum troca o significado de todas as linhas gravadas; use <code>STRING</code></td></tr>
+      <tr><td>JPA</td><td class="param"><code>@Inheritance(strategy)</code></td><td>uma tabela, uma por subtipo, ou junções</td><td><code>SINGLE_TABLE</code></td><td><code>TABLE_PER_CLASS</code> com consultas polimórficas: <code>UNION</code> de todas as tabelas</td></tr>
+      <tr><td>JPA</td><td class="param"><code>@DiscriminatorColumn(name = "kind")</code></td><td>coluna que diz o subtipo da linha</td><td><code>DTYPE</code></td><td>valor discriminador derivado do nome da classe, que muda num refactor</td></tr>
+      <tr><td>JPA</td><td class="param"><code>@Converter(autoApply = true)</code></td><td>aplica o conversor a todo atributo daquele tipo</td><td><code>false</code></td><td>esquecer o <code>@Convert</code> num campo e gravar o valor errado em silêncio</td></tr>
+      <tr><td>Hibernate</td><td class="param"><code>@Embedded</code> com todas as colunas nulas</td><td>o objeto embutido é lido como <code>null</code></td><td>—</td><td>um <code>Money</code> nulo inesperado no domínio, e <code>NullPointerException</code> longe da causa</td></tr>
+      <tr><td>Spring Boot</td><td class="param"><code>spring.jpa.hibernate.ddl-auto</code></td><td>o ORM cria ou valida o esquema</td><td><code>create-drop</code> em banco embutido; senão <code>none</code></td><td><code>update</code> em produção; use migrações e <code>validate</code></td></tr>
+      <tr><td>Flyway</td><td class="param"><code>spring.flyway.validate-on-migrate</code></td><td>falha se uma migração aplicada foi alterada</td><td><code>true</code></td><td>editar uma migração já aplicada para "corrigir" e quebrar todos os ambientes</td></tr>
+      <tr><td>Flyway</td><td class="param"><code>spring.flyway.out-of-order</code></td><td>aplica migrações com versão menor que a atual</td><td><code>false</code></td><td>branches paralelos com versões que se cruzam e uma migração ignorada</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="jpa-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="jpa-h">O catálogo mapeado com JPA e migrado com Flyway, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">Product.java · o mapeamento declarado</span>
+<pre><span class="k">@Entity</span> <span class="k">@Table</span>(name = <span class="c">"products"</span>)
+<span class="hl"><span class="k">@Inheritance</span>(strategy = SINGLE_TABLE)</span>
+<span class="hl"><span class="k">@DiscriminatorColumn</span>(name = <span class="c">"kind"</span>)</span>
+<span class="k">abstract class</span> Product {
+  <span class="k">@Id</span> String sku;
+<span class="hl">  <span class="k">@Convert</span>(converter = CentsConverter.<span class="k">class</span>)</span>
+  <span class="k">@Column</span>(name = <span class="c">"price_cents"</span>) Money price;
+  <span class="k">@Enumerated</span>(EnumType.STRING) Status status;
+}
+
+<span class="k">@Entity</span> <span class="k">@DiscriminatorValue</span>(<span class="c">"PHYSICAL"</span>)
+<span class="k">class</span> PhysicalProduct <span class="k">extends</span> Product { <span class="k">int</span> weightGrams; }
+
+<span class="k">@Entity</span> <span class="k">@DiscriminatorValue</span>(<span class="c">"DIGITAL"</span>)
+<span class="k">class</span> DigitalProduct <span class="k">extends</span> Product { String downloadUrl; }</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">db/migration · expandir, depois contrair</span>
+<pre><span class="c">-- V7__add_price_cents.sql  (deploy 1: grava nas duas)</span>
+<span class="hl">ALTER TABLE products ADD COLUMN price_cents BIGINT;</span>
+UPDATE products SET price_cents = ROUND(price * 100);
+
+<span class="c">-- V8__drop_price.sql  (deploy 3: ninguém mais lê price)</span>
+<span class="hl">ALTER TABLE products DROP COLUMN price;</span></pre>
+      <p class="hint">Entre a V7 e a V8, o mapper grava nas duas colunas e lê a nova. É o par <code>ProductMapperV1</code> e <code>ProductMapper</code> do exemplo, feito em deploys, com o domínio intacto.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Teste de ida e volta</h3><p>Para cada entidade: criar, salvar, recarregar e comparar todos os campos. É o que pega a coluna esquecida no <code>toRow</code> ou no mapeamento, contra o banco real em container.</p></div>
+    <div class="note"><h3>Valide o esquema na subida</h3><p>Com <code>ddl-auto=validate</code>, uma divergência entre mapeamento e esquema impede a subida, em vez de aparecer como erro na primeira consulta de um cliente.</p></div>
+    <div class="note"><h3>Migrações compatíveis com a versão anterior</h3><p>Toda migração precisa funcionar com o código atual e com o anterior, porque o rollback do deploy não volta o banco. Remoções só no deploy seguinte.</p></div>
+    <div class="note"><h3>Migração de dados em lotes</h3><p>Um <code>UPDATE</code> em 50 milhões de linhas trava a tabela. Migre em lotes por faixa de id, fora da migração de esquema, com progresso registrado.</p></div>
+    <div class="note"><h3>Revise o SQL gerado</h3><p>Ligue o log de SQL nos testes de integração e revise as consultas de herança e de coleções. É onde o mapper genérico faz algo que ninguém pediu.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
+  <div>
+    <h3 class="iv-group">Básicas</h3>
+    <details><summary>Qual a diferença entre Active Record e Data Mapper?</summary><p>No Active Record, o objeto de domínio é a linha e sabe se carregar e se gravar. No Data Mapper, uma camada separada converte linha ↔ objeto, e o objeto não conhece o banco. O primeiro é mais simples; o segundo permite que objeto e tabela tenham formatos diferentes e que a regra seja testada sem banco.</p></details>
+    <details><summary>Qual a diferença entre Data Mapper e Repository?</summary><p>O mapper é mecânico: converte linhas em objetos e objetos em linhas, com métodos genéricos. O repositório é a coleção de agregados na língua do domínio (<code>ordersOf(customer)</code>) e usa um mapper por baixo. Dá para ter mapper sem repositório, mas um repositório sobre banco relacional sempre tem algum mapeamento.</p></details>
+    <details><summary>JPA é Active Record ou Data Mapper?</summary><p>Data Mapper: a entidade não tem <code>save()</code>; quem grava é o <code>EntityManager</code>, que junta mapper, Identity Map (o contexto de persistência) e Unit of Work (o flush). As anotações são a configuração do mapper, ainda que fiquem na própria classe.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
+    <details><summary>Como mapear herança numa tabela só?</summary><p>Com uma coluna discriminadora (<code>kind</code>): na leitura, um <code>switch</code> por ela decide qual tipo criar; na escrita, o tipo decide o valor e quais colunas ficam nulas. As alternativas são uma tabela por classe concreta ou uma tabela por classe com junção.</p></details>
+    <details><summary>Como evitar que uma migração quebre o domínio?</summary><p>Deixando o conhecimento das colunas num lugar só (o mapper) e testando a ida e volta: gravar um objeto, ler de novo e comparar. Com isso a migração muda um arquivo, e o teste falha alto se ficou alguma coluna para trás.</p></details>
+    <details><summary>Por que o <code>getOrDefault</code> do antes é perigoso?</summary><p>Porque transforma "a coluna não existe" em "o preço é zero", e o resto do código trata isso como um valor válido. Na borda com o banco, faltar coluna deve ser erro; valores padrão são decisão de domínio, explícita.</p></details>
+    <details><summary>Por que <code>@Enumerated</code> sem parâmetro é perigoso?</summary>
+      <p>Porque o padrão grava a posição da constante. Inserir uma constante nova no meio do enum, ou reordená-las, muda o significado de todas as linhas existentes, sem erro nenhum.</p>
+      <p>Use <code>EnumType.STRING</code> ou um conversor com códigos estáveis, e trate renomear uma constante como migração de dados.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>Depois de um deploy, alguns produtos passaram a aparecer como "inativos". Ninguém mudou o status. O que você procuraria?</summary>
+      <p>Um enum gravado por posição em que uma constante nova entrou antes de <code>ACTIVE</code>, ou um conversor alterado. A linha não mudou; a leitura dela, sim.</p>
+      <p class="fu"><b>Follow-up:</b> "Como corrigir sem perder dado?" Voltar o enum à ordem anterior, migrar a coluna para texto com um mapeamento explícito, e só então reordenar.</p>
+      <p class="pit"><b>Erro comum:</b> rodar um <code>UPDATE</code> em massa com o mapeamento novo, sem saber quais linhas foram gravadas depois do deploy.</p></details>
+    <details><summary>Uma migração que apaga uma coluna rodou e o deploy foi revertido. A versão anterior não sobe. E agora?</summary>
+      <p>A versão anterior ainda mapeava a coluna apagada. O banco não volta com o rollback do código, e a validação do esquema (ou a primeira consulta) falha.</p>
+      <p class="fu"><b>Follow-up:</b> "Como evitar?" Expandir e contrair: a remoção só acontece num deploy depois de todo o código parar de usar a coluna.</p>
+      <p class="pit"><b>Erro comum:</b> escrever migrações "de volta" e confiar nelas sob pressão.</p></details>
+    <details><summary>O time quer transformar o catálogo em Active Record para "simplificar". Quando você concordaria?</summary>
+      <p>Quando os formatos coincidem: uma tabela por classe, sem herança nem value objects, poucas regras e nenhum teste de regra sem banco.</p>
+      <p class="fu"><b>Follow-up:</b> "E aqui?" Aqui há herança, preço como <code>Money</code> e regras testadas sem banco; o Active Record traria de volta o SQL ao lado da regra.</p>
+      <p class="pit"><b>Erro comum:</b> decidir pela quantidade de código, e não pela divergência entre os formatos.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="run-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="run-h">Demo em 4 cenários</h2>
+<pre>./mvnw -q compile exec:java -Dexec.args=data-mapper</pre>
+  <ul class="plain">
+    <li><b>Cenário 1</b>: Active Record; os digitais aparecem esgotados, e testar a regra de preço custa 6 idas ao banco (e um teste falha).</li>
+    <li><b>Cenário 2</b>: a migração <code>price</code> → <code>price_cents</code>; 3 de 4 preços errados sem erro, e o <code>save()</code> recria a coluna velha.</li>
+    <li><b>Cenário 3</b>: domínio sem banco e <code>ProductMapper</code>; 5 verificações com <code>new</code>, o mapper antigo falha alto e a migração toca dois métodos.</li>
+    <li><b>Cenário 4</b>: records selados e <code>Mapping</code> como par de funções; ida e volta por valor e o <code>kind</code> desconhecido recusado na borda.</li>
+  </ul>
+  <p class="hint">Código em <code>src/main/java/aplicacao/datamapper</code>, com os subpacotes <code>before</code>, <code>after</code> e <code>modern</code>.</p>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/aplicacao/datamapper/DataMapperDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=03</code>.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const brl = c => "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const jd = v => typeof v === "number" && Number.isInteger(v) ? v.toFixed(1) : String(v);   // double como o Java imprime
+
+  // ---------- Seed.java ----------
+  function seed() {
+    const row = (id, name, kind, price, cost, promo_pct, stock, weight_g, download_url) => ({ id, name, kind, price, cost, promo_pct, stock, weight_g, download_url });
+    return [
+      row("P-1", "Teclado mecânico", "PHYSICAL", 399.00, 140.00, 10, 12, 900, null),
+      row("P-2", "Mouse sem fio", "PHYSICAL", 129.90, 95.00, 30, 0, 120, null),
+      row("P-3", "E-book Java moderno", "DIGITAL", 59.90, 5.00, 0, null, null, "https://loja/dl/ebook-java"),
+      row("P-4", "Curso em vídeo", "DIGITAL", 249.00, 30.00, 20, null, null, "https://loja/dl/curso")
+    ];
+  }
+  // o preço de venda certo, em centavos, calculado da verdade (não do que o código leu)
+  const TRUE_PRICE = { "P-1": 39900, "P-2": 12990, "P-3": 5990, "P-4": 24900 };
+  const TRUE_COST = { "P-1": 14000, "P-2": 9500, "P-3": 500, "P-4": 3000 };
+  const intSale = (price, cost, promo) => Math.max(Math.floor(price * (100 - promo) / 100), Math.floor(cost * 110 / 100));
+
+  let impl = "after", rows, schema, log, last, truePromo, gift;
+
+  // ---------- Database.java ----------
+  const sel = (where) => { log.push({ c: "", t: "SELECT * FROM products" + (where ? " WHERE " + where : "") }); };
+  const ins = r => { log.push({ c: "", t: "INSERT INTO products [" + Object.keys(r).join(", ") + "]" }); };
+  const mapStr = m => "{" + Object.entries(m).map(([k, v]) => k + "=" + (typeof v === "number" && !Number.isInteger(v) || k === "price" || k === "cost" ? jd(v) : String(v))).join(", ") + "}";
+  const upd = (id, ch) => { log.push({ c: "", t: "UPDATE products SET " + mapStr(ch) + " WHERE id = '" + id + "'" }); Object.assign(rows.find(r => r.id === id), ch); };
+  const app = (t, c) => log.push({ c: c === undefined ? "app" : c, t });
+
+  // ---------- leitura, em cada desenho ----------
+  // before/Product.java: getOrDefault("price", 0) e stock nulo vira 0
+  function readActiveRecord(r) {
+    const price = "price" in r ? r.price : 0;
+    const sale = Math.round(Math.max(price * (100 - r.promo_pct) / 100.0, r.cost * 1.10) * 100);
+    return { id: r.id, name: r.name, cls: "Product", sale, avail: (r.stock == null ? 0 : r.stock) > 0,
+      fields: "stock=" + (r.stock == null ? 0 : r.stock) + ", weight=" + (r.weight_g == null ? 0 : r.weight_g) + ", url=" + r.download_url, kindNote: r.kind };
+  }
+  // after/ProductMapper.java e modern/Catalog.java: switch por kind, centavos inteiros
+  function readMapped(r) {
+    const price = schema === "v1" ? Math.round(r.price * 100) : r.price_cents;
+    const cost = Math.round(r.cost * 100);
+    if (r.kind === "PHYSICAL") return { id: r.id, name: r.name, cls: impl === "modern" ? "Physical" : "PhysicalProduct", sale: intSale(price, cost, r.promo_pct), avail: r.stock > 0, fields: "estoque " + r.stock + ", " + r.weight_g + " g" };
+    if (r.kind === "DIGITAL") return { id: r.id, name: r.name, cls: impl === "modern" ? "Digital" : "DigitalProduct", sale: intSale(price, cost, r.promo_pct), avail: true, fields: r.download_url };
+    return { id: r.id, error: "IllegalStateException: kind desconhecido em " + r.id + ": " + r.kind };
+  }
+  const readAll = () => rows.map(impl === "before" ? readActiveRecord : readMapped);
+  const expected = id => intSale(TRUE_PRICE[id], TRUE_COST[id], truePromo[id]);
+
+  // ---------- ações ----------
+  function migrate() {
+    log = []; last = { act: "migrate" };
+    log.push({ c: "", t: "ALTER TABLE products ADD price_cents BIGINT, ADD currency CHAR(3), DROP price" });
+    rows.forEach(r => { const p = r.price; delete r.price; r.price_cents = Math.round(p * 100); r.currency = "BRL"; });
+    schema = "v2";
+    if (impl === "before") {
+      app("Product.java continua igual: getOrDefault(\"price\", 0) lê zero e ninguém reclama", "bad");
+      sel("");
+      app("💥 o catálogo recarregado tem o piso da margem no lugar do preço", "bad");
+    } else if (impl === "after") {
+      sel("");
+      app("ProductMapperV1.findAll() → NullPointerException: a coluna price não existe mais", "bad");
+      app("falha alta, na borda: troca-se readPrice e writePrice no ProductMapper", "ok");
+      sel("");
+      app("ProductMapper.findAll() → 4 produtos, preços certos", "ok");
+    } else {
+      app("Catalog.PRODUCTS: as funções read e write passam a usar price_cents e currency", "ok");
+      sel("");
+      app("Table.findAll() → 4 records, preços certos", "ok");
+    }
+  }
+  const CHECKS = ["promoção de 10% no teclado: R$ 359,10", "margem mínima segura o mouse em R$ 104,50", "e-book (digital) está sempre disponível", "mouse com estoque 0 está indisponível"];
+  function test() {
+    log = []; last = { act: "test" };
+    if (impl === "before") {
+      app("PricingChecks (Active Record): não existe Product sem linha, então cada teste cria uma");
+      [["T-1", "'T-1'"], ["T-2", "'T-2'"], ["T-3", "'T-3'"]].forEach(([, w]) => {
+        log.push({ c: "", t: "INSERT INTO products [id, name, kind, price, cost, promo_pct, stock, weight_g, download_url]" });
+        sel("id = " + w);
+      });
+      CHECKS.forEach((n, i) => app((i === 2 ? "✗ " : "✓ ") + n, i === 2 ? "bad" : "ok"));
+      app("💥 6 idas ao banco para testar uma conta, e o teste do e-book falha: o objeto tem o formato da tabela", "bad");
+    } else {
+      app(impl === "modern" ? "new Physical(\"T-2\", \"Mouse\", new Money(12_990, \"BRL\"), new Money(9_500, \"BRL\"), 30, 0, 120)" : "new PhysicalProduct(\"T-2\", \"Mouse\", 12_990, 9_500, 30, 0, 120)");
+      CHECKS.concat(["promoção acima de 90% é recusada"]).forEach(n => app("✓ " + n, "ok"));
+      app("5 verificações, 0 idas ao banco", "ok");
+    }
+  }
+  function promo() {
+    log = []; last = { act: "promo" };
+    truePromo["P-1"] = 20;
+    const r = rows.find(x => x.id === "P-1");
+    sel("id = 'P-1'");
+    if (impl === "before") {
+      const price = "price" in r ? r.price : 0;
+      app("keyboard.setPromoPct(20); keyboard.save()");
+      upd("P-1", { price, cost: r.cost, promo_pct: 20 });
+      if (schema === "v2") { app("💥 a coluna price voltou, com 0.0: o save() ainda escreve o esquema velho", "bad"); last.bad = "oldcol"; }
+      else app("salvo; o teclado sai por " + brl(readActiveRecord(r).sale), "ok");
+      return;
+    }
+    app(impl === "modern" ? "Physical com promoPct = 20 (um record novo) → products.update" : "keyboard.changePromo(20) → mapper.update(keyboard)");
+    const ch = { name: r.name };
+    if (schema === "v1") ch.price = r.price; else { ch.price_cents = r.price_cents; ch.currency = "BRL"; }
+    Object.assign(ch, { cost: r.cost, promo_pct: 20, kind: "PHYSICAL", stock: 12, weight_g: 900, download_url: null });
+    upd("P-1", ch);
+    sel("id = 'P-1'");
+    app("P-1 relido → venda " + brl(readMapped(r).sale), "ok");
+  }
+  function giftCard() {
+    log = []; last = { act: "gift" }; gift = true;
+    const r = { id: "P-5", name: "Vale-presente R$ 100", kind: "GIFT_CARD", cost: 0.0, promo_pct: 0, stock: null, weight_g: null, download_url: null };
+    if (schema === "v1") r.price = 100.0; else { r.price_cents = 10000; r.currency = "BRL"; }
+    app("o marketing insere direto no banco um tipo que o código não conhece", "");
+    ins(r); rows.push(r);
+    sel("");
+    if (impl === "before") { app("💥 Product.all() → o vale-presente vira um produto qualquer, esgotado, e nada reclama", "bad"); last.bad = "gift"; }
+    else { app("findAll() → kind desconhecido em P-5: GIFT_CARD", "ok"); last.ok = "gift"; }
+  }
+  function reset() { rows = seed(); schema = "v1"; log = []; last = null; truePromo = { "P-1": 10, "P-2": 30, "P-3": 0, "P-4": 20 }; gift = false; render(); }
+
+  // ---------- tela ----------
+  function render() {
+    document.querySelectorAll("[data-impl]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.impl === impl)));
+    $("schema").textContent = schema === "v1" ? "esquema v1: price em reais" : "esquema v2: price_cents + currency";
+    $("btn-migrate").disabled = schema === "v2";
+    $("btn-gift").disabled = gift;
+
+    const tb = $("catalog"); tb.replaceChildren();
+    const all = readAll();
+    const failed = all.some(p => p.error);
+    let wrong = 0;
+    all.forEach(p => {
+      const tr = document.createElement("tr");
+      const td = (t, cls, span) => { const d = document.createElement("td"); d.textContent = t; if (cls) d.className = cls; if (span) d.colSpan = span; tr.append(d); return d; };
+      if (p.error) { tr.className = "err"; td(p.id, "mono"); td("findAll() lança " + p.error, "", 4); tb.append(tr); return; }
+      const exp = TRUE_PRICE[p.id] !== undefined ? expected(p.id) : null;
+      const bad = exp !== null && p.sale !== exp;
+      if (bad) wrong++;
+      const digital = rows.find(r => r.id === p.id).kind !== "PHYSICAL";
+      td(p.id + " " + p.name);
+      td(p.cls + (impl === "before" ? " (" + p.kindNote + ")" : ""), "mono" + (impl === "before" && p.kindNote === "GIFT_CARD" ? " bad" : ""));
+      td(brl(p.sale) + (bad ? " · deveria ser " + brl(exp) : ""), "mono" + (bad ? " bad" : ""));
+      td(p.avail ? "sim" : "esgotado", impl === "before" && digital && !p.avail ? "bad" : "");
+      td(p.fields, "muted");
+      if (failed) tr.style.opacity = "0.5";
+      tb.append(tr);
+    });
+
+    $("wrong").textContent = String(wrong);
+    $("k-wrong").className = "kpi" + (wrong ? " bad" : schema === "v2" ? " ok" : "");
+    const q = log.filter(l => l.c === "").length;
+    $("q").textContent = String(q);
+    $("k-q").className = "kpi" + (last && last.act === "test" ? (q ? " bad" : " ok") : "");
+    const dom = impl === "before" && schema === "v2" ? 1 : 0;
+    $("dom").textContent = String(dom);
+    $("k-dom").className = "kpi" + (schema === "v2" ? (dom ? " bad" : " ok") : "");
+
+    const sq = $("sql"); sq.replaceChildren();
+    if (!log.length) { const li = document.createElement("li"); li.textContent = "nenhuma ação ainda"; sq.append(li); }
+    log.forEach(l => { const li = document.createElement("li"); li.className = l.c; li.textContent = (l.c === "" ? "  " : "") + l.t; sq.append(li); });
+
+    const cs = $("cols"); cs.replaceChildren();
+    const keys = [...new Set(rows.flatMap(r => Object.keys(r)))];
+    keys.forEach(k => {
+      const s = document.createElement("span"); s.textContent = k;
+      if (k === "price" && schema === "v2") s.className = "bad";
+      else if ((k === "price_cents" || k === "currency") && schema === "v2") s.className = "on";
+      cs.append(s);
+    });
+
+    const fl = $("files"); fl.replaceChildren();
+    const files = impl === "before"
+      ? [["before/Product.java", schema === "v2" ? "mod" : "same", schema === "v2" ? "precisa mudar: SQL, colunas e regra de preço juntos" : "regra + SQL + colunas"]]
+      : impl === "after"
+        ? [["after/Product.java", "same", "domínio"], ["after/PhysicalProduct.java", "same", "domínio"], ["after/DigitalProduct.java", "same", "domínio"],
+           ["after/PricingChecks.java", "same", "testes da regra"], ["after/ProductMapper.java", schema === "v2" ? "mod" : "same", schema === "v2" ? "readPrice e writePrice" : "único com colunas"]]
+        : [["Catalog: records Physical, Digital", "same", "domínio"], ["Catalog.PRODUCTS: read e write", schema === "v2" ? "mod" : "same", schema === "v2" ? "as duas funções" : "único com colunas"]];
+    files.forEach(([n, tag, note]) => {
+      const li = document.createElement("li");
+      const t = document.createElement("span"); t.className = "tag " + tag; t.textContent = tag === "mod" ? (impl === "before" ? "mexer" : "mudou") : "intacto";
+      const nm = document.createElement("span"); nm.textContent = n;
+      const nt = document.createElement("span"); nt.className = "note-t"; nt.textContent = note;
+      li.append(t, nm, nt); fl.append(li);
+    });
+
+    const v = $("verdict");
+    const set = (cls, t) => { v.className = "verdict" + (cls ? " " + cls : ""); v.textContent = t; };
+    if (!last) set(impl === "before" ? "bad" : "", impl === "before"
+      ? "💥 O e-book e o curso aparecem esgotados: stock é nulo na tabela, e o objeto é a linha. Teste a regra de preço e migre o esquema."
+      : impl === "after" ? "O produto não conhece o banco; o ProductMapper decide pelo kind qual classe criar. Migre o esquema e veja o que muda."
+      : "Records selados e um Mapping com duas funções. Migre o esquema e insira um vale-presente.");
+    else if (last.act === "migrate") set(impl === "before" ? "bad" : "ok", impl === "before"
+      ? "💥 " + wrong + " de 4 preços errados, sem erro nenhum: o getOrDefault leu zero e o piso da margem virou o preço. O conserto é abrir a classe da regra."
+      : impl === "after" ? "O mapper antigo falhou alto na primeira leitura, e o conserto foram dois métodos do mapper. Produto, subclasses e testes da regra: intactos."
+      : "A migração mudou as duas funções do Mapping. Os records e a regra de preço não sabem que a tabela mudou.");
+    else if (last.act === "test") set(impl === "before" ? "bad" : "ok", impl === "before"
+      ? "💥 Seis idas ao banco para testar uma conta, e o teste do e-book falha: o defeito está no formato do objeto, não na regra."
+      : "Cinco verificações com new, nenhuma ida ao banco: a regra mora num objeto que não sabe que existe tabela.");
+    else if (last.bad === "oldcol") set("bad", "💥 O save() escreveu price = 0.0 e a coluna velha voltou à tabela. O Active Record grava os seus campos, que são os do esquema antigo.");
+    else if (last.act === "promo") set("ok", "A regra muda o objeto; o mapper monta a linha inteira com toRow, no esquema atual. O preço relido é " + brl(expected("P-1")) + ".");
+    else if (last.bad === "gift") set("bad", "💥 O vale-presente entrou como um produto qualquer, esgotado, com campos zerados. Nada no Active Record conhece a lista de tipos.");
+    else if (last.ok === "gift") set("ok", impl === "modern"
+      ? "A leitura recusa o kind desconhecido na borda. Na escrita, o switch sobre o sealed não tem default: um GiftCard novo não compila até o mapper saber gravá-lo."
+      : "A leitura recusa o kind desconhecido na borda, em vez de inventar um produto. A escrita ainda depende de um else em runtime; o moderno leva isso ao compilador.");
+  }
+
+  document.querySelectorAll("[data-impl]").forEach(b => b.addEventListener("click", () => { impl = b.dataset.impl; reset(); }));
+  document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => { ({ migrate, test, promo, gift: giftCard })[b.dataset.act](); render(); }));
+  $("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</html>

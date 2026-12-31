@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monolito modular · Arquitetura de software</title>
+<link rel="stylesheet" href="../assets/caderno.css">
+<style></style>
+<body class="">
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <nav class="series" aria-label="Exemplos">
+    <a href="../index.html">índice</a>
+    <a href="../nivel-1/01-service-layer.html">01 Service Layer</a>
+    <a href="../nivel-1/02-dto.html">02 DTO</a>
+    <a href="../nivel-2/03-data-mapper.html">03 Data Mapper</a>
+    <a href="../nivel-2/04-identity-map.html">04 Identity Map</a>
+    <a href="../nivel-2/05-unit-of-work.html">05 Unit of Work</a>
+    <a href="../nivel-2/06-optimistic-offline-lock.html">06 Optimistic Offline Lock</a>
+    <a href="../nivel-3/07-ports-and-adapters.html">07 Ports &amp; Adapters</a>
+    <a href="../nivel-3/08-clean-architecture.html">08 Clean Architecture</a>
+    <a href="09-vertical-slices.html">09 Vertical Slice Architecture</a>
+    <a href="10-modular-monolith.html" aria-current="page">10 Monolito modular</a>
+  </nav>
+  <span class="eyebrow">10 · Nível 4 · Organização</span>
+  <h1>Monolito modular</h1>
+  <p class="lede">Um monolito modular é um só processo dividido em módulos que só se falam por uma API pequena ou por fatos publicados. A fronteira existe no código e é verificada por teste, não só desenhada num diagrama.</p>
+</header>
+
+<section aria-labelledby="sim-h">
+  <span class="eyebrow">Simulador</span>
+  <h2 id="sim-h">Monte as dependências e veja o que a fronteira pega</h2>
+  <p class="hint">Comece pelo cenário "Antes", mude as células e observe o diagnóstico: fronteira violada, ciclo e quais módulos poderiam virar serviço.</p>
+  <div class="sim" id="sim">
+<div class="toolbar">
+  <div><span class="group-label">Carregar um cenário</span>
+    <div class="seg">
+      <button id="p-before">Antes: bola de lama</button>
+      <button id="p-after">Depois: módulos com API</button>
+      <button id="p-clear">Limpar</button>
+    </div></div>
+</div>
+<p class="hint">Cada célula é "a linha usa a coluna". Clique para alternar: vazio → usa a API → usa as entranhas. Os resultados mudam na hora.</p>
+<div class="board">
+  <div class="card"><h3>Quem usa quem <span>linha usa coluna</span></h3>
+    <div class="table-wrap" style="border:0"><table class="quotes" id="mx"></table></div>
+    <div class="facts"><span>○ vazio</span><span>◐ usa a API</span><span>● usa as entranhas</span></div></div>
+  <div class="card"><h3>Diagnóstico</h3>
+    <div id="diag" style="display:flex;flex-direction:column;gap:8px"></div></div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="pb-h">
+  <span class="eyebrow">O problema</span>
+  <h2 id="pb-h">Antes: cada módulo conhece as entranhas dos outros</h2>
+  <p>A matrícula lê o repositório do catálogo e chama o gerador de certificados. O gerador, por sua vez, pergunta de volta à matrícula, e as notificações também. Funciona, e ninguém consegue mudar um módulo sem abrir os outros.</p>
+  <p>O verificador desta demo mostra o que o diagrama de arquitetura não mostra: seis dependências para dentro de outros módulos e um ciclo (matrícula → certificados → notificações → matrícula).</p>
+  <div class="codecol"><span class="file-tag">ANTES · MatriculaServico.java</span><pre><code>/** Cada módulo chama as classes de dentro dos outros; e os outros chamam esta de volta. */
+<span class="k">public</span> <span class="k">void</span> concluir(<span class="k">String</span> aluno, <span class="k">String</span> cursoId) {
+    Curso curso = cursos.porId(cursoId);                        <span class="c">  // lê o repositório do catálogo direto</span>
+    concluidos.add(aluno + ":" + cursoId);
+    certificados.emitir(aluno, curso.nome(), curso.horas());    <span class="c">  // chama o gerador, que chama esta classe de volta</span>
+}</code></pre></div>
+</section>
+
+<section aria-labelledby="st-h">
+  <span class="eyebrow">Estrutura</span>
+  <h2 id="st-h">Módulos com API pública e interior invisível</h2>
+  <figure><div class="diagram">
+<svg viewBox="0 0 780 350" role="img" aria-label="Quatro módulos, cada um com API pública e interior privado, ligados por API e por um barramento de fatos">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker></defs>
+  <rect x="20" y="30" width="170" height="130" rx="12" class="box-soft"/><text x="105" y="52" text-anchor="middle" class="t-title">Catálogo</text>
+  <rect x="35" y="64" width="140" height="30" rx="6" class="box-ok"/><text x="105" y="84" text-anchor="middle" class="t-mono">api/CatalogoApi</text>
+  <rect x="35" y="106" width="140" height="42" rx="6" class="box"/><text x="105" y="124" text-anchor="middle" class="t-mono">CatalogoImpl</text><text x="105" y="140" text-anchor="middle" class="t-stereo">package-private</text>
+  <rect x="300" y="30" width="170" height="130" rx="12" class="box-accent"/><text x="385" y="52" text-anchor="middle" class="t-title">Matrícula</text>
+  <rect x="315" y="64" width="140" height="30" rx="6" class="box-ok"/><text x="385" y="84" text-anchor="middle" class="t-mono">api/MatriculaApi</text>
+  <rect x="315" y="106" width="140" height="42" rx="6" class="box"/><text x="385" y="124" text-anchor="middle" class="t-mono">MatriculaImpl</text><text x="385" y="140" text-anchor="middle" class="t-stereo">package-private</text>
+  <rect x="590" y="30" width="170" height="130" rx="12" class="box-soft"/><text x="675" y="52" text-anchor="middle" class="t-title">Relatórios</text>
+  <rect x="605" y="64" width="140" height="30" rx="6" class="box-bad"/><text x="675" y="84" text-anchor="middle" class="t-mono">usa MatriculaModulo</text>
+  <text x="675" y="125" text-anchor="middle" class="t-bad">atalho: o verificador acusa</text>
+  <path d="M300 79 H177" class="edge" marker-end="url(#ar)"/><text x="238" y="71" text-anchor="middle" class="t-small">usa a API</text>
+  <path d="M605 79 H457" class="edge-dash" stroke="var(--bad)" marker-end="url(#ar)"/>
+  <rect x="20" y="230" width="740" height="40" rx="10" class="box-soft"/><text x="390" y="255" text-anchor="middle" class="t-title">Barramento de fatos (núcleo compartilhado, mínimo)</text>
+  <rect x="140" y="300" width="170" height="40" rx="10" class="box-soft"/><text x="225" y="325" text-anchor="middle" class="t-title">Certificados</text>
+  <rect x="470" y="300" width="170" height="40" rx="10" class="box-soft"/><text x="555" y="325" text-anchor="middle" class="t-title">Notificações</text>
+  <path d="M385 160 V228" class="edge-dash" marker-end="url(#ar)"/><text x="395" y="198" class="t-small">publica CursoConcluido</text>
+  <path d="M225 272 V298" class="edge-dash" marker-end="url(#ar)"/><path d="M555 272 V298" class="edge-dash" marker-end="url(#ar)"/>
+</svg>
+</div><figcaption>Cada módulo mostra só uma interface em <code>api/</code>. A implementação é <em>package-private</em>: o compilador não deixa outro módulo nem escrever o nome. O que o compilador não enxerga, como um ponto de montagem público usado como atalho, o verificador pega.</figcaption></figure>
+</section>
+
+<section aria-labelledby="af-h">
+  <span class="eyebrow">Depois</span>
+  <h2 id="af-h">Depois: API por módulo, fatos entre módulos e um verificador</h2>
+  <p>Cada módulo expõe uma interface e uma fábrica (<code>MatriculaModulo.criar</code>); o resto é <em>package-private</em>. A matrícula não chama certificados nem notificações: publica <code>CursoConcluido</code> e cada um reage por conta própria, então o ciclo deixa de existir.</p>
+  <p>O <code>VerificadorDeModulos</code> roda como teste: lê os nomes de classe no bytecode e acusa qualquer uso fora de <code>api/</code>, além de qualquer ciclo.</p>
+  <div class="split"><div class="codecol"><span class="file-tag">MatriculaApi.java</span><pre><code>/** A porta do módulo Matrícula. */
+<span class="k">public</span> <span class="k">interface</span> MatriculaApi {
+    <span class="k">void</span> matricular(<span class="k">String</span> aluno, <span class="k">String</span> cursoId);
+
+    /** Conclui o curso e publica {@link CursoConcluido}. */
+    <span class="k">void</span> concluir(<span class="k">String</span> aluno, <span class="k">String</span> cursoId);
+}</code></pre></div><div class="codecol"><span class="file-tag">MatriculaModulo.java</span><pre><code>/** Monta o módulo: recebe só APIs de outros módulos e o barramento. A implementação não sai daqui. */
+<span class="k">public</span> <span class="k">final</span> <span class="k">class</span> MatriculaModulo {
+
+    <span class="k">private</span> MatriculaModulo() {
+    }
+
+    <span class="k">public</span> <span class="k">static</span> MatriculaApi criar(CatalogoApi catalogo, Barramento barramento) {
+        <span class="k">return</span> <span class="k">new</span> MatriculaImpl(catalogo, barramento);
+    }
+}
+
+<span class="k">final</span> <span class="k">class</span> MatriculaImpl <span class="k">implements</span> MatriculaApi {
+    <span class="k">private</span> <span class="k">final</span> CatalogoApi catalogo;
+    <span class="k">private</span> <span class="k">final</span> Barramento barramento;
+    <span class="k">private</span> <span class="k">final</span> Set&lt;<span class="k">String</span>&gt; ativas = <span class="k">new</span> HashSet&lt;&gt;();
+
+    MatriculaImpl(CatalogoApi catalogo, Barramento barramento) {
+        <span class="k">this</span>.catalogo = catalogo;
+        <span class="k">this</span>.barramento = barramento;
+    }
+
+    @Override
+    <span class="k">public</span> <span class="k">void</span> matricular(<span class="k">String</span> aluno, <span class="k">String</span> cursoId) {
+        catalogo.curso(cursoId).orElseThrow(() -&gt; <span class="k">new</span> IllegalArgumentException("curso inexistente: " + cursoId));
+        ativas.add(aluno + ":" + cursoId);
+    }
+
+    @Override
+    <span class="k">public</span> <span class="k">void</span> concluir(<span class="k">String</span> aluno, <span class="k">String</span> cursoId) {
+        <span class="k">if</span> (!ativas.remove(aluno + ":" + cursoId)) <span class="k">throw</span> <span class="k">new</span> IllegalStateException(aluno + " não está matriculado em " + cursoId);
+        <span class="k">var</span> curso = catalogo.curso(cursoId).orElseThrow();
+        barramento.publicar(<span class="k">new</span> CursoConcluido(aluno, cursoId, curso.nome(), curso.horas()));
+    }
+}</code></pre></div><div class="codecol"><span class="file-tag">VerificadorDeModulos.java</span><pre><code>/**
+ * Verificador de fronteiras entre módulos. Lê os nomes de classe que aparecem no bytecode de cada classe
+ * (campos, parâmetros e também o corpo dos métodos) e aplica duas regras:
+ * 1. um módulo só pode mencionar tipos de outro módulo se eles estiverem no subpacote api;
+ * 2. o grafo de dependências entre módulos não pode ter ciclo.
+ */
+<span class="k">public</span> <span class="k">final</span> <span class="k">class</span> VerificadorDeModulos {
+
+    <span class="k">private</span> <span class="k">final</span> <span class="k">String</span> prefixo;                                      <span class="c">  // ex.: "aplicacao.modular.after."</span>
+    <span class="k">private</span> <span class="k">final</span> Pattern nomes;
+    <span class="k">private</span> <span class="k">final</span> Map&lt;<span class="k">String</span>, Set&lt;<span class="k">String</span>&gt;&gt; grafo = <span class="k">new</span> LinkedHashMap&lt;&gt;();
+    <span class="k">private</span> <span class="k">final</span> Set&lt;<span class="k">String</span>&gt; violacoes = <span class="k">new</span> LinkedHashSet&lt;&gt;();
+
+    <span class="k">public</span> VerificadorDeModulos(<span class="k">String</span> prefixo) {
+        <span class="k">this</span>.prefixo = prefixo;
+        <span class="k">this</span>.nomes = Pattern.compile(Pattern.quote(prefixo.replace('.', '/')) + "[A-Za-z0-9_/$]+");
+    }
+
+    <span class="k">public</span> VerificadorDeModulos examinar(Class&lt;?&gt;... classes) {
+        <span class="k">for</span> (Class&lt;?&gt; c : classes) {
+            <span class="k">String</span> de = modulo(c.getPackageName());
+            <span class="k">if</span> (de == <span class="k">null</span>) continue;
+            grafo.computeIfAbsent(de, k -&gt; <span class="k">new</span> LinkedHashSet&lt;&gt;());
+            <span class="k">for</span> (<span class="k">String</span> usado : nomesNoBytecode(c)) {                  <span class="c">  // "pacote.Classe"</span>
+                <span class="k">String</span> pacote = usado.substring(0, usado.lastIndexOf('.'));
+                <span class="k">String</span> para = modulo(pacote);
+                <span class="k">if</span> (para == <span class="k">null</span> || para.equals(de) || para.equals("compartilhado")) continue;
+                grafo.get(de).add(para);
+                <span class="k">if</span> (!pacote.endsWith(".api"))
+                    violacoes.add(de + " → " + para + ": " + c.getSimpleName() + " usa " + usado.substring(usado.lastIndexOf('.') + 1) + " (fora de api)");
+            }
+        }
+        <span class="k">return</span> <span class="k">this</span>;
+    }
+
+    <span class="k">public</span> List&lt;<span class="k">String</span>&gt; violacoes() {
+        <span class="k">return</span> List.copyOf(violacoes);
+    }
+
+    /** Devolve um ciclo como "a → b → a", ou <span class="k">null</span> se o grafo <span class="k">for</span> acíclico. */
+    <span class="k">public</span> <span class="k">String</span> ciclo() {
+        <span class="k">for</span> (<span class="k">String</span> inicio : grafo.keySet()) {
+            <span class="k">String</span> achado = buscar(inicio, inicio, <span class="k">new</span> ArrayList&lt;&gt;(List.of(inicio)), <span class="k">new</span> LinkedHashSet&lt;&gt;());
+            <span class="k">if</span> (achado != <span class="k">null</span>) <span class="k">return</span> achado;
+        }
+        <span class="k">return</span> <span class="k">null</span>;
+    }
+
+    <span class="k">public</span> Map&lt;<span class="k">String</span>, Set&lt;<span class="k">String</span>&gt;&gt; dependencias() {
+        <span class="k">return</span> grafo;
+    }
+
+    <span class="k">private</span> <span class="k">String</span> buscar(<span class="k">String</span> alvo, <span class="k">String</span> atual, List&lt;<span class="k">String</span>&gt; caminho, Set&lt;<span class="k">String</span>&gt; vistos) {
+        <span class="k">for</span> (<span class="k">String</span> prox : grafo.getOrDefault(atual, Set.of())) {
+            <span class="k">if</span> (prox.equals(alvo)) <span class="k">return</span> <span class="k">String</span>.join(" → ", caminho) + " → " + alvo;
+            <span class="k">if</span> (vistos.add(prox)) {
+                caminho.add(prox);
+                <span class="k">String</span> r = buscar(alvo, prox, caminho, vistos);
+                <span class="k">if</span> (r != <span class="k">null</span>) <span class="k">return</span> r;
+                caminho.remove(caminho.size() - 1);
+            }
+        }
+        <span class="k">return</span> <span class="k">null</span>;
+    }
+
+    <span class="k">private</span> <span class="k">String</span> modulo(<span class="k">String</span> pacote) {
+        <span class="k">if</span> (!(pacote + ".").startsWith(prefixo)) <span class="k">return</span> <span class="k">null</span>;
+        <span class="k">String</span> resto = pacote.length() &lt; prefixo.length() ? "" : pacote.substring(prefixo.length());
+        <span class="k">int</span> ponto = resto.indexOf('.');
+        <span class="k">return</span> resto.isEmpty() ? <span class="k">null</span> : ponto &lt; 0 ? resto : resto.substring(0, ponto);
+    }
+
+    /** Os nomes de classe ficam como texto no arquivo .<span class="k">class</span>; um regex basta para listá-los. */
+    <span class="k">private</span> Set&lt;<span class="k">String</span>&gt; nomesNoBytecode(Class&lt;?&gt; c) {
+        <span class="k">String</span> recurso = c.getName().substring(c.getPackageName().length() + 1) + ".<span class="k">class</span>";
+        <span class="k">try</span> (InputStream in = c.getResourceAsStream(recurso)) {
+            <span class="k">String</span> bytes = <span class="k">new</span> <span class="k">String</span>(in.readAllBytes(), StandardCharsets.ISO_8859_1);
+            Set&lt;<span class="k">String</span>&gt; achados = <span class="k">new</span> LinkedHashSet&lt;&gt;();
+            Matcher m = nomes.matcher(bytes);
+            <span class="k">while</span> (m.find()) achados.add(m.group().replace('/', '.').replaceAll("\\$.*", ""));
+            achados.remove(c.getName());
+            <span class="k">return</span> achados;
+        } <span class="k">catch</span> (IOException e) {
+            <span class="k">throw</span> <span class="k">new</span> IllegalStateException("não consegui ler o bytecode de " + c, e);
+        }
+    }
+}</code></pre></div></div>
+</section>
+
+<section aria-labelledby="nu-h">
+  <span class="eyebrow">Limites</span>
+  <h2 id="nu-h">Quando não usar, e o que isto não resolve</h2>
+  <div class="notes"><div class="note warn"><h3>Módulos sem domínio claro</h3><p>Se as fronteiras seguem a estrutura da equipe ou do banco em vez do domínio, o resultado é um monte de módulos que se chamam o tempo todo. Comece pelos <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/03-bounded-contexts.html">DDD estratégico: contextos e ACL (software-architecture-learning, 03)</a>.</p></div><div class="note warn"><h3>Fatos demais</h3><p>Trocar chamadas por eventos em tudo esconde o fluxo e dificulta depurar. Use fatos para reações independentes, e a API para perguntas e comandos.</p></div><div class="note bad"><h3>O que o padrão não resolve</h3><p>Escala independente, implantação independente e isolamento de falhas continuam exigindo serviços separados. Um módulo com laço infinito ainda derruba o processo.</p></div><div class="note ok"><h3>Sinal de que vale a pena</h3><p>O sistema cresce, os times se atrapalham no mesmo código, mas ainda não há razão operacional para separar a implantação. É o ponto de partida mais barato antes de extrair serviços.</p></div></div>
+</section>
+
+<section aria-labelledby="nb-h">
+  <span class="eyebrow">Vizinhos</span>
+  <h2 id="nb-h">Perguntas parecidas, respostas diferentes</h2>
+  <div class="table-wrap"><table class="t"><thead><tr><th>Vizinho</th><th>Como se relaciona</th></tr></thead><tbody><tr><td>Microsserviços</td><td>Mesma ideia de fronteira, com rede no meio. Um módulo bem isolado pode ser extraído depois: o cenário 4 troca o catálogo local por um remoto sem mudar a matrícula.</td></tr><tr><td><a href="../nivel-3/08-clean-architecture.html">Clean Architecture (08)</a></td><td>Organiza o interior de um módulo (camadas e dependências), enquanto o monolito modular organiza o conjunto de módulos.</td></tr><tr><td><a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/03-bounded-contexts.html">DDD estratégico: contextos e ACL (software-architecture-learning, 03)</a></td><td>Dizem onde traçar as fronteiras. O monolito modular é uma forma de impô-las.</td></tr><tr><td><a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/06-fitness-functions.html">Fitness functions (software-architecture-learning, 06)</a></td><td>O verificador de módulos é uma fitness function: uma regra de arquitetura rodando como teste.</td></tr><tr><td>Java Platform Module System</td><td>Impõe fronteiras no compilador e na JVM, ao custo de configuração. O package-private mais um verificador cobrem a maior parte do benefício com menos cerimônia.</td></tr></tbody></table></div>
+</section>
+
+<section aria-labelledby="mkt-h">
+  <span class="eyebrow">Mercado</span>
+  <h2 id="mkt-h">Como o mercado usa</h2>
+  <p>O monolito modular voltou à pauta quando empresas grandes contaram que manter um processo só, com fronteiras fortes por dentro, saía mais barato do que dezenas de serviços. As ferramentas abaixo fazem o papel do <code>VerificadorDeModulos</code> e do <code>Barramento</code> do exemplo, cada uma no seu ecossistema.</p>
+  <div class="cases">
+    <div class="case"><span class="who">Shopify · componentização e Packwerk</span><h3>Fronteiras dentro de um monolito Rails gigante</h3>
+      <p><b>Problema:</b> milhões de linhas num só código, com qualquer classe chamando qualquer outra.</p>
+      <p><b>Escolha:</b> dividir o código em componentes por domínio e criar o Packwerk, que lista as dependências entre pacotes e reprova as não declaradas.</p>
+      <p><b>Por quê:</b> manter um deploy só e ganhar times independentes no código, sem a operação de centenas de serviços.</p>
+      <p><b>Trade-off:</b> a verificação é estática e há muitas violações antigas registradas como dívida; a fronteira melhora aos poucos, não de uma vez.</p></div>
+    <div class="case"><span class="who">Spring Modulith · módulos verificados e eventos</span><h3>O verificador e o barramento prontos para Spring Boot</h3>
+      <p><b>Problema:</b> fazer em Java o que o exemplo faz à mão: API pública por módulo, interior invisível, fatos entre módulos.</p>
+      <p><b>Escolha:</b> pacotes de primeiro nível viram módulos, <code>verify()</code> reprova ciclos e acesso ao interior, e o registro de publicação de eventos guarda cada evento até o ouvinte terminar.</p>
+      <p><b>Por quê:</b> o ouvinte de outro módulo pode falhar sem perder o fato, que é o problema que o outbox resolve entre serviços (<a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/42-outbox.html">Transactional Outbox (design-pattern-learning, 42)</a>).</p>
+      <p><b>Trade-off:</b> amarra a convenção de pacotes ao Spring; sem rodar o teste de verificação no build, as fronteiras são só nomes de pasta.</p></div>
+    <div class="case"><span class="who">Gradle e Maven · um módulo de build por módulo</span><h3>A fronteira no compilador</h3>
+      <p><b>Problema:</b> package-private não chega para proteger subpacotes, e um teste de arquitetura pode ser esquecido.</p>
+      <p><b>Escolha:</b> cada módulo vira um subprojeto com um subprojeto <code>api</code>; os outros dependem só da API.</p>
+      <p><b>Por quê:</b> a classe interna nem aparece no classpath de quem não deve usá-la, e o build incremental fica mais rápido.</p>
+      <p><b>Trade-off:</b> mais arquivos de build e mais atrito para mover código entre módulos enquanto as fronteiras ainda estão mudando.</p></div>
+    <div class="case"><span class="who">Amazon Prime Video · de volta ao processo único</span><h3>Quando a rede era o problema</h3>
+      <p><b>Problema:</b> um sistema de monitoramento de qualidade de vídeo em funções e orquestração distribuídas ficou caro e bateu em limites de escala.</p>
+      <p><b>Escolha:</b> juntar os componentes num só processo, mantendo a separação lógica entre eles.</p>
+      <p><b>Por quê:</b> o time relatou redução grande de custo; os componentes trocavam muitos dados e a rede no meio não trazia ganho.</p>
+      <p><b>Trade-off:</b> perdeu-se a escala independente de cada parte, aceitável porque elas escalavam juntas de qualquer forma.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="cfg-h">
+  <span class="eyebrow">Ferramentas</span>
+  <h2 id="cfg-h">Tecnologias e configurações que importam</h2>
+  <p>Estas configurações decidem se a fronteira entre módulos é verificada e se um fato entre módulos pode se perder. Os valores padrão estão indicados só onde são estáveis e bem documentados; versões mudam, então confira a documentação da versão que você usa.</p>
+  <p class="hint">No celular, a tabela rola para o lado dentro do quadro.</p>
+  <div class="table-wrap"><table class="t cfg">
+    <thead><tr><th>ferramenta</th><th>parâmetro</th><th>efeito</th><th>padrão</th><th>armadilha comum</th></tr></thead>
+    <tbody>
+      <tr><td>Spring Modulith</td><td class="param"><code>@ApplicationModuleListener</code></td><td>ouvinte assíncrono, depois do commit, em transação nova</td><td>—</td><td>usar <code>@EventListener</code> síncrono e fazer o módulo de origem falhar junto</td></tr>
+      <tr><td>Spring Modulith</td><td class="param"><code>spring.modulith.events.republish-outstanding-events-on-restart</code></td><td>republica eventos incompletos ao subir</td><td><code>false</code></td><td>achar que eventos não concluídos são reprocessados sozinhos</td></tr>
+      <tr><td>Spring Modulith</td><td class="param"><code>spring.modulith.events.completion-mode</code></td><td>o que fazer com o registro de evento concluído</td><td><code>UPDATE</code></td><td>tabela de publicações crescendo sem limpeza</td></tr>
+      <tr><td>Spring Modulith</td><td class="param"><code>spring.modulith.events.jdbc.schema-initialization.enabled</code></td><td>cria a tabela do registro de eventos</td><td><code>false</code></td><td>subir em produção sem a tabela criada pela migração</td></tr>
+      <tr><td>Spring Modulith</td><td class="param"><code>@ApplicationModuleTest(mode = ...)</code></td><td>quanto do contexto o teste do módulo sobe</td><td><code>STANDALONE</code></td><td>subir todos os módulos em cada teste e esconder dependências</td></tr>
+      <tr><td>Gradle</td><td class="param"><code>api</code> × <code>implementation</code></td><td>se a dependência vaza para quem usa o módulo</td><td>—</td><td>usar <code>api</code> em tudo e expor o interior por transitividade</td></tr>
+      <tr><td>Packwerk</td><td class="param"><code>enforce_dependencies</code></td><td>reprova dependências não declaradas no pacote</td><td>desligado</td><td>ligar e congelar todas as violações para sempre</td></tr>
+      <tr><td>JPMS</td><td class="param"><code>exports</code> em <code>module-info.java</code></td><td>só pacotes exportados são acessíveis</td><td>nada exportado</td><td>exportar tudo para "fazer compilar"</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="evt-h">
+  <span class="eyebrow">Onde aparece</span>
+  <h2 id="evt-h">Fatos entre módulos e teste de fronteira, na prática</h2>
+  <div class="split">
+    <div class="codecol">
+      <span class="file-tag">certificados/EmissorDeCertificado.java · reage a um fato da matrícula</span>
+<pre><span class="k">@Component</span>
+<span class="k">class</span> EmissorDeCertificado {
+<span class="hl">  <span class="k">@ApplicationModuleListener</span></span>
+  <span class="k">void</span> on(CursoConcluido fato) {
+    <span class="c">// roda depois do commit da matrícula,</span>
+    <span class="c">// numa transação própria; se falhar,</span>
+    <span class="c">// o evento fica registrado como incompleto</span>
+    emitir(fato.aluno(), fato.curso());
+  }
+}</pre>
+    </div>
+    <div class="codecol">
+      <span class="file-tag">certificados/CertificadosTest.java · o módulo sozinho</span>
+<pre><span class="k">@ApplicationModuleTest</span>
+<span class="k">class</span> CertificadosTest {
+  <span class="k">@Test void</span> emite(Scenario s) {
+<span class="hl">    s.publish(<span class="k">new</span> CursoConcluido(<span class="c">"ana"</span>, <span class="c">"java"</span>))</span>
+     .andWaitForStateChange(() -&gt; repo.count())
+     .andVerify(n -&gt; assertThat(n).isEqualTo(1));
+  }
+}</pre>
+      <p class="hint">É o cenário do <code>Barramento</code> do exemplo: certificados conhece só <code>matricula.api.CursoConcluido</code>. O teste sobe só o módulo e falha se ele depender do interior de outro.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="prod-h">
+  <span class="eyebrow">Operação</span>
+  <h2 id="prod-h">Em produção</h2>
+  <div class="notes">
+    <div class="note"><h3>Verificação de fronteira no build, não no wiki</h3><p>O teste que reprova dependências entre módulos roda em todo pull request. Exceções ficam numa lista revisada, com dono e data para sair.</p></div>
+    <div class="note"><h3>Esquema ou usuário de banco por módulo</h3><p>Cada módulo tem as suas tabelas e só ele as acessa. Junções entre tabelas de módulos diferentes são o sinal mais claro de que a fronteira foi atravessada.</p></div>
+    <div class="note"><h3>Monitore eventos incompletos</h3><p>Conte as publicações não concluídas e há quanto tempo estão paradas. Um ouvinte quebrado não derruba o sistema, mas deixa certificados sem emitir em silêncio.</p></div>
+    <div class="note"><h3>Métricas e logs com o nome do módulo</h3><p>Marque cada métrica e log com o módulo de origem. Isso mostra qual módulo consome mais CPU e memória, e é a evidência para decidir uma extração.</p></div>
+    <div class="note"><h3>Um deploy, vários donos</h3><p>Defina donos de código por pasta de módulo. O deploy é único, mas a revisão e a responsabilidade por incidentes seguem o módulo.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="iv-h">
+  <span class="eyebrow">Entrevista</span>
+  <h2 id="iv-h">Perguntas que aparecem em entrevista</h2>
+  <div>
+    <h3 class="iv-group">Básicas</h3>
+    <details><summary>O que diferencia um monolito modular de um monolito comum?</summary><p>As fronteiras. No monolito comum qualquer classe chama qualquer outra. No modular, cada módulo tem uma API e um interior privado, e isso é verificado automaticamente.</p></details>
+    <details><summary>Por que não ir direto para microsserviços?</summary><p>Porque a dificuldade de separar costuma ser o acoplamento, e a rede só o torna mais caro. Resolver as fronteiras dentro do processo é mais barato, e o resultado é a base de uma extração futura.</p></details>
+    <details><summary>Como o Java ajuda a impor a fronteira?</summary><p>Com classes <em>package-private</em>: só a interface da API e a fábrica são públicas. Para o que o compilador não cobre, um teste de arquitetura como o desta demo.</p></details>
+
+    <h3 class="iv-group">Aprofundamento</h3>
+    <details><summary>Como os módulos se falam?</summary><p>Por chamadas à API do outro módulo (perguntas e comandos) ou por fatos publicados (reações). A API cria uma dependência de um sentido; os fatos nem isso.</p></details>
+    <details><summary>E o banco de dados?</summary><p>Cada módulo é dono das suas tabelas, e ninguém lê as tabelas de outro. É a mesma regra aplicada aos dados, e é o que mais costuma ser violado.</p></details>
+    <details><summary>Quando extrair um módulo para serviço?</summary><p>Quando há uma necessidade real: escala diferente, ciclo de release próprio, requisito de isolamento. A API e os fatos já existem, então a extração é trocar uma implementação, como no cenário 4.</p></details>
+    <details><summary>Como garantir que um evento entre módulos não se perca se o ouvinte falhar?</summary>
+      <p>Grave o evento na mesma transação da mudança que o gerou, e marque-o como concluído só quando o ouvinte terminar. Na falha, o evento continua registrado e pode ser republicado. É o outbox dentro do processo.</p>
+      <p>O ouvinte precisa ser idempotente, porque a republicação pode entregar o mesmo fato duas vezes.</p></details>
+
+    <h3 class="iv-group">Follow-ups do entrevistador</h3>
+    <details><summary>O módulo de relatórios precisa de dados de cinco módulos, e a solução proposta é um SELECT com joins entre as tabelas deles. O que você sugere?</summary>
+      <p>Relatórios são um caso legítimo de leitura cruzada, mas o join prende o relatório ao esquema interno de cinco módulos. A alternativa é um modelo de leitura próprio, alimentado pelos fatos publicados por eles.</p>
+      <p class="fu"><b>Follow-up:</b> "E se o relatório precisa ser exato no instante?" Então peça os dados pela API de cada módulo, ou aceite uma view publicada com dono e contrato.</p>
+      <p class="pit"><b>Erro comum:</b> dizer que no monolito "tudo está no mesmo banco, então pode".</p></details>
+    <details><summary>O verificador acusa um ciclo: matrícula chama catálogo, e catálogo chama matrícula para contar alunos. Como quebrar?</summary>
+      <p>Uma das direções vira fato: a matrícula publica <code>AlunoMatriculado</code>, e o catálogo mantém a contagem. Ou a contagem sai do catálogo e fica na matrícula, que é dona da informação.</p>
+      <p class="fu"><b>Follow-up:</b> "Por que ciclo é tão ruim?" Os dois módulos não podem mais mudar, ser testados ou extraídos separadamente: viraram um módulo só com duas pastas.</p>
+      <p class="pit"><b>Erro comum:</b> criar um terceiro módulo "comum" e mover para lá o que causa o ciclo.</p></details>
+    <details><summary>O catálogo usa 70% da CPU nos picos. É hora de extrair para um serviço?</summary>
+      <p>Talvez. Primeiro veja se é escala de leitura, que cache ou réplicas no próprio monolito resolvem. Extrair faz sentido se o catálogo precisa escalar, ser implantado ou falhar separado.</p>
+      <p class="fu"><b>Follow-up:</b> "O que torna a extração barata?" Uma API pequena e fatos já em uso: a matrícula não percebe se o catálogo é local ou remoto, como no cenário 4 da demo.</p>
+      <p class="pit"><b>Erro comum:</b> extrair e manter o banco compartilhado.</p></details>
+  </div>
+</section>
+
+<section aria-labelledby="rn-h">
+  <span class="eyebrow">Rodando o exemplo</span>
+  <h2 id="rn-h">Demo em 4 cenários</h2>
+  <pre class="where">./mvnw -q compile exec:java -Dexec.args=10
+./mvnw -q compile exec:java -Dexec.args=modular-monolith</pre>
+  <p class="hint">Para rodar: no IntelliJ, abra <code>src/main/java/aplicacao/modular/ModularMonolithDemo.java</code> e clique em Run. No terminal: <code>./mvnw -q compile exec:java -Dexec.args=10</code>.</p>
+  <p class="hint">Cenários: bola de lama, módulos, verificador de fronteiras e extração de um módulo. Saída real da demo:</p>
+  <pre class="where">===============================================================
+1. Antes: todo módulo chama as entranhas dos outros, e há ciclo
+===============================================================
+  funciona: [certificado de Ana em Java 21 na prática (40h)] | [para Ana: seu certificado de Java 21 na prática está pronto]
+  dependências entre módulos: {matricula=[catalogo, certificados], certificados=[notificacoes, matricula], notificacoes=[matricula], catalogo=[]}
+  ciclo: matricula → certificados → notificacoes → matricula
+  fronteira violada: matricula → catalogo: MatriculaServico usa CursoRepo (fora de api)
+  fronteira violada: matricula → certificados: MatriculaServico usa CertificadoGerador (fora de api)
+  fronteira violada: matricula → catalogo: MatriculaServico usa Curso (fora de api)
+  fronteira violada: certificados → notificacoes: CertificadoGerador usa NotificacaoSender (fora de api)
+  fronteira violada: certificados → matricula: CertificadoGerador usa MatriculaServico (fora de api)
+  fronteira violada: notificacoes → matricula: NotificacaoSender usa MatriculaServico (fora de api)
+
+=====================================================================================
+2. Depois: módulos falam por API e por fatos; nenhum conhece a implementação do outro
+=====================================================================================
+  certificados: [certificado de Ana em Java 21 na prática (40h)]
+  notificações: [para Ana: parabéns por concluir Java 21 na prática]
+  regra do módulo Matrícula: Bruno não está matriculado em java
+
+=============================================================================
+3. O verificador de fronteiras: o que o compilador não impede, o teste impede
+=============================================================================
+  módulos sem atalhos: violações = [], ciclo = null
+  módulo que usa MatriculaModulo em vez de MatriculaApi: [relatorios → matricula: RelatorioApressado usa MatriculaModulo (fora de api)]
+  (o verificador lê o bytecode, então enxerga até o que só aparece dentro de um método.)
+
+=========================================================
+4. Extrair um módulo vira trocar uma implementação da API
+=========================================================
+  a Matrícula não mudou uma linha; certificado: [certificado de Carla em Java 21 na prática (via HTTP) (40h)]</pre>
+</section>
+</main>
+<script>
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const M = ["catálogo", "matrícula", "certificados", "notificações"];
+  const SYMS = ["○", "◐", "●"];
+  // 0 vazio, 1 usa a API, 2 usa as entranhas
+  const BEFORE = [[0,0,0,0],[2,0,2,0],[0,2,0,2],[0,2,0,0]];
+  const AFTER  = [[0,0,0,0],[1,0,0,0],[0,1,0,0],[0,1,0,0]];
+  let g = BEFORE.map(r => r.slice());
+  function cycle() {
+    for (let s = 0; s < 4; s++) {
+      const stack = [[s, [s]]], seen = new Set();
+      while (stack.length) {
+        const [n, path] = stack.pop();
+        for (let m = 0; m < 4; m++) {
+          if (!g[n][m]) continue;
+          if (m === s) return path.concat(s).map(i => M[i]).join(" → ");
+          if (!seen.has(n + ">" + m)) { seen.add(n + ">" + m); stack.push([m, path.concat(m)]); }
+        }
+      }
+    }
+    return null;
+  }
+  function render() {
+    let h = "<thead><tr><th></th>" + M.map(m => "<th>" + m + "</th>").join("") + "</tr></thead><tbody>";
+    for (let i = 0; i < 4; i++) {
+      h += "<tr><td><strong>" + M[i] + "</strong></td>";
+      for (let j = 0; j < 4; j++) {
+        if (i === j) { h += "<td style='color:var(--muted)'>·</td>"; continue; }
+        const v = g[i][j], col = v === 2 ? "var(--bad)" : v === 1 ? "var(--ok)" : "var(--muted)";
+        h += '<td><button data-i="' + i + '" data-j="' + j + '" style="color:' + col + ';min-width:44px" aria-label="' + M[i] + " usa " + M[j] + '">' + SYMS[v] + "</button></td>";
+      }
+      h += "</tr>";
+    }
+    $("mx").innerHTML = h + "</tbody>";
+    document.querySelectorAll("#mx button").forEach(b => b.addEventListener("click", () => {
+      const i = +b.dataset.i, j = +b.dataset.j; g[i][j] = (g[i][j] + 1) % 3; render();
+    }));
+    let inner = [];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (g[i][j] === 2) inner.push(M[i] + " → " + M[j]);
+    const cyc = cycle();
+    const extractable = M.filter((m, k) => {
+      const inCycle = cyc && cyc.split(" → ").includes(m);
+      const touchesInner = g.some((row, i) => row[k] === 2) || g[k].some(v => v === 2);
+      return !inCycle && !touchesInner;
+    });
+    $("diag").innerHTML =
+      '<div class="msg ' + (inner.length ? "bad" : "ok") + '">' + (inner.length ? "Fronteira violada " + inner.length + "x: " + inner.join("; ") : "Nenhum módulo usa as entranhas de outro.") + "</div>" +
+      '<div class="msg ' + (cyc ? "bad" : "ok") + '">' + (cyc ? "Ciclo: " + cyc : "Sem ciclos entre módulos.") + "</div>" +
+      '<div class="msg ' + (extractable.length === 4 ? "ok" : "") + '">Poderiam virar serviço sem reescrever os vizinhos: ' + (extractable.length ? extractable.join(", ") : "nenhum") + ".</div>";
+  }
+  $("p-before").addEventListener("click", () => { g = BEFORE.map(r => r.slice()); render(); });
+  $("p-after").addEventListener("click", () => { g = AFTER.map(r => r.slice()); render(); });
+  $("p-clear").addEventListener("click", () => { g = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]; render(); });
+  render();
+})();
+
+</script>
+</html>

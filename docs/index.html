@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caderno de Arquitetura de Aplicação</title>
+<meta name="description" content="Arquitetura de uma aplicação em Java puro, em quatro níveis: fronteiras, persistência, dependências e organização do todo. Cada exemplo tem código antes e depois, demo executável e página com simulador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="assets/caderno.css">
+<style>
+.idx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.idx-item { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.idx-item:hover { border-color: var(--accent); }
+.idx-item.is-done { border-color: var(--ok); }
+.idx-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 16px 10px; text-decoration: none; color: var(--fg); flex: 1; }
+.idx-card span:last-child { color: var(--muted); font-size: 0.9rem; }
+.done { display: flex; align-items: center; gap: 8px; padding: 8px 16px 12px; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
+.done input { accent-color: var(--ok); width: 16px; height: 16px; margin: 0; }
+.is-done .done { color: var(--ok); }
+.level-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.level-count { font: 600 0.8rem var(--font-mono); color: var(--muted); }
+.level.is-done .level-count { color: var(--ok); }
+.goal { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; max-width: 68ch; }
+.progress { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.progress .bar { height: 10px; }
+.progress .bar > i { background: var(--ok); transition: width .3s; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.steps a { font: 500 0.75rem var(--font-mono); color: var(--muted); text-decoration: none; border-top: 3px solid var(--line); padding-top: 6px; }
+.steps a.is-done { color: var(--ok); border-top-color: var(--ok); }
+.ctx { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.ctx > div { border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+</style>
+<body>
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">arquitetura-de-aplicacao · 10 exemplos em 4 níveis</span>
+  <h1>Caderno de Arquitetura de Aplicação</h1>
+  <p class="lede">Como organizar o código de uma aplicação, do ponto onde as requisições entram até a forma do projeto inteiro. São quatro níveis em ordem, e cada exemplo tem o código sem a técnica, o código com ela, uma demo executável e uma página com simulador, diagramas, limites e perguntas de entrevista.</p>
+  <p>Este caderno faz parte da <a href="https://flaviolovatti.github.io/">Trilha dos cadernos</a>, que diz por onde começar e onde um continua o outro.</p>
+</header>
+
+<section aria-labelledby="prog-h">
+  <span class="eyebrow">Seu progresso</span>
+  <h2 id="prog-h">Estude na ordem dos níveis</h2>
+  <p class="hint">Cada nível usa o que o anterior construiu. Marque "estudado" em cada exemplo: a marcação fica só neste navegador.</p>
+  <div class="progress">
+    <div class="level-head"><b id="prog-text">0 de 10 exemplos estudados</b><button type="button" id="reset" class="hint">limpar</button></div>
+    <div class="bar" role="progressbar" aria-labelledby="prog-text" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><i style="width:0%"></i></div>
+    <div class="steps"><a href="#lv1-h">1 · Fronteiras</a><a href="#lv2-h">2 · Persistência</a><a href="#lv3-h">3 · Dependências</a><a href="#lv4-h">4 · Organização</a></div>
+  </div>
+</section>
+
+<section aria-labelledby="ctx-h">
+  <span class="eyebrow">Antes e depois</span>
+  <h2 id="ctx-h">De onde este caderno parte e para onde ele leva</h2>
+  <div class="ctx">
+    <div><b>Antes de começar</b><ul class="plain"><li><a href="https://flaviolovatti.github.io/design-pattern-learning/principles/37-dip.html">Dependency Inversion (DIP) (design-pattern-learning, 37)</a>: a ideia por trás dos níveis 3 e 4.</li><li><a href="https://flaviolovatti.github.io/design-pattern-learning/structural/11-adapter.html">Adapter (design-pattern-learning, 11)</a> e <a href="https://flaviolovatti.github.io/design-pattern-learning/structural/14-facade.html">Facade (design-pattern-learning, 14)</a>: as peças pequenas que aparecem dentro das camadas.</li></ul></div>
+    <div><b>Depois deste caderno</b><ul class="plain"><li><a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/02-aggregate.html">DDD tático: fronteira do agregado (software-architecture-learning, 02)</a> e <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/03-bounded-contexts.html">DDD estratégico: contextos e ACL (software-architecture-learning, 03)</a>: o que vai dentro do núcleo e onde ficam as fronteiras entre times.</li><li><a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/05-strangler-fig.html">Strangler Fig (software-architecture-learning, 05)</a> e <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/06-fitness-functions.html">Fitness functions (software-architecture-learning, 06)</a>: mudar a arquitetura de um sistema que já existe e garantir que ela continua de pé.</li></ul></div>
+  </div>
+</section>
+
+<section class="level" data-level="1" aria-labelledby="lv1-h">
+  <div class="level-head">
+    <span class="eyebrow">Nível 1 · 2 exemplos</span>
+    <span class="level-count" aria-live="polite"></span>
+  </div>
+  <h2 id="lv1-h">Fronteiras da aplicação</h2>
+  <p>Onde a aplicação começa e termina: quais operações ela oferece e o que ela devolve para quem chama.</p>
+  <div class="goal"><b>Ao terminar este nível, você sabe:</b><ul class="plain"><li>dizer quais operações a aplicação oferece e onde fica a transação de cada uma;</li><li>atender um canal novo sem copiar regra;</li><li>devolver dados para fora sem expor o modelo interno.</li></ul></div>
+  <div class="idx-grid">
+<div class="idx-item" data-n="01"><a class="idx-card" href="nivel-1/01-service-layer.html"><span class="eyebrow">01</span><strong>Service Layer</strong><span>Cancelamento por app, job e atendimento, cada canal com a sua cópia dos passos: R$ 459,80 cobrados de pedido cancelado. Um <code>OrderService</code> com transação, permissão e e-mail depois do commit atende até um quarto canal.</span></a><label class="done"><input type="checkbox" data-n="01"> estudado</label></div>
+<div class="idx-item" data-n="02"><a class="idx-card" href="nivel-1/02-dto.html"><span class="eyebrow">02</span><strong>DTO</strong><span>API de pedidos: a entidade serializada estoura a pilha no ciclo, leva CPF e hash da senha para o celular e faz 67 consultas para 20 pedidos. DTOs por tela com assembler: 1 chamada, 2 consultas, 0 vazamentos.</span></a><label class="done"><input type="checkbox" data-n="02"> estudado</label></div>
+  </div>
+</section>
+
+<section class="level" data-level="2" aria-labelledby="lv2-h">
+  <div class="level-head">
+    <span class="eyebrow">Nível 2 · 4 exemplos</span>
+    <span class="level-count" aria-live="polite"></span>
+  </div>
+  <h2 id="lv2-h">Persistência sem vazar</h2>
+  <p>Como o modelo conversa com o banco sem conhecer colunas, sem carregar o mesmo registro duas vezes e sem perder a gravação de ninguém.</p>
+  <div class="goal"><b>Ao terminar este nível, você sabe:</b><ul class="plain"><li>tirar o SQL e as colunas do modelo de domínio;</li><li>garantir um objeto por registro dentro de uma requisição;</li><li>gravar todas as mudanças de uma operação numa transação só;</li><li>detectar quando duas pessoas editaram o mesmo registro.</li></ul></div>
+  <div class="idx-grid">
+<div class="idx-item" data-n="03"><a class="idx-card" href="nivel-2/03-data-mapper.html"><span class="eyebrow">03</span><strong>Data Mapper</strong><span>Catálogo de produtos: o Active Record que mostra o e-book como esgotado e, depois da migração <code>price</code> → <code>price_cents</code>, erra 3 de 4 preços em silêncio, e o <code>ProductMapper</code> como único dono das colunas, com um domínio que não conhece o banco.</span></a><label class="done"><input type="checkbox" data-n="03"> estudado</label></div>
+<div class="idx-item" data-n="04"><a class="idx-card" href="nivel-2/04-identity-map.html"><span class="eyebrow">04</span><strong>Identity Map</strong><span>Checkout que carrega a mesma cliente por três caminhos: 3 SELECT, 3 objetos e 150 pontos que somem. Um mapa por requisição deixa 1 SELECT e 1 instância; o mapa estático mostra por que o escopo importa.</span></a><label class="done"><input type="checkbox" data-n="04"> estudado</label></div>
+<div class="idx-item" data-n="05"><a class="idx-card" href="nivel-2/05-unit-of-work.html"><span class="eyebrow">05</span><strong>Unit of Work</strong><span>Fechar um pedido em quatro tabelas: repositórios que gravam na hora fazem 13 escritas e deixam 11 gravadas quando os pontos falham; a unidade registra tudo e escreve 9 no commit, pai antes do filho, ou faz ROLLBACK.</span></a><label class="done"><input type="checkbox" data-n="05"> estudado</label></div>
+<div class="idx-item" data-n="06"><a class="idx-card" href="nivel-2/06-optimistic-offline-lock.html"><span class="eyebrow">06</span><strong>Optimistic Offline Lock</strong><span>Dois editores no mesmo produto: o salvar que apaga o preço da colega sem erro. A versão no WHERE vira conflito, com merge de três vias e last-writer-wins auditado como saídas, e <code>Saved | Conflict</code> com ETag, If-Match e 412.</span></a><label class="done"><input type="checkbox" data-n="06"> estudado</label></div>
+  </div>
+</section>
+
+<section class="level" data-level="3" aria-labelledby="lv3-h">
+  <div class="level-head">
+    <span class="eyebrow">Nível 3 · 2 exemplos</span>
+    <span class="level-count" aria-live="polite"></span>
+  </div>
+  <h2 id="lv3-h">Dependências para dentro</h2>
+  <p>A regra de negócio não depende de web, banco nem e-mail. É o que os níveis 1 e 2 prepararam: agora a fronteira vira regra verificada.</p>
+  <div class="goal"><b>Ao terminar este nível, você sabe:</b><ul class="plain"><li>separar núcleo, portas e adaptadores;</li><li>trocar um adaptador sem tocar na regra de negócio;</li><li>verificar a regra de dependência a cada build.</li></ul></div>
+  <div class="idx-grid">
+<div class="idx-item" data-n="07"><a class="idx-card" href="nivel-3/07-ports-and-adapters.html"><span class="eyebrow">07</span><strong>Ports &amp; Adapters</strong><span>Checkout com a regra presa no controller e uma cópia velha no job de CSV (frete errado, estoque preso, R$ 3,99 cobrados por R$ 399,70), um núcleo com portas de entrada e saída, adaptadores trocáveis provados por contrato e testes sem infraestrutura.</span></a><label class="done"><input type="checkbox" data-n="07"> estudado</label></div>
+<div class="idx-item" data-n="08"><a class="idx-card" href="nivel-3/08-clean-architecture.html"><span class="eyebrow">08</span><strong>Clean Architecture</strong><span>A regra de dependência: o que é regra de negócio e caso de uso não conhece web, banco nem e-mail. As dependências só apontam para dentro, e o de fora troca sem tocar no que importa.</span></a><label class="done"><input type="checkbox" data-n="08"> estudado</label></div>
+  </div>
+</section>
+
+<section class="level" data-level="4" aria-labelledby="lv4-h">
+  <div class="level-head">
+    <span class="eyebrow">Nível 4 · 2 exemplos</span>
+    <span class="level-count" aria-live="polite"></span>
+  </div>
+  <h2 id="lv4-h">Organizar a aplicação inteira</h2>
+  <p>Com as peças no lugar, a forma do projeto: camadas, fatias por funcionalidade ou módulos com fronteira verificada.</p>
+  <div class="goal"><b>Ao terminar este nível, você sabe:</b><ul class="plain"><li>comparar camadas e fatias verticais pelo que cada mudança quebra;</li><li>dividir um monolito em módulos que só se falam por uma API pequena;</li><li>saber o preço de cada forma e quando não usar.</li></ul></div>
+  <div class="idx-grid">
+<div class="idx-item" data-n="09"><a class="idx-card" href="nivel-4/09-vertical-slices.html"><span class="eyebrow">09</span><strong>Vertical Slice Architecture</strong><span>A mesma API em camadas e em fatias por funcionalidade: uma linha no service compartilhado quebra duas funcionalidades que não pediram nada, e o preço das fatias é a regra copiada que fica para trás.</span></a><label class="done"><input type="checkbox" data-n="09"> estudado</label></div>
+<div class="idx-item" data-n="10"><a class="idx-card" href="nivel-4/10-modular-monolith.html"><span class="eyebrow">10</span><strong>Monolito modular</strong><span>Um só processo dividido em módulos que se falam por uma API pequena ou por fatos publicados. A fronteira existe no código e é verificada por teste, sem a rede no meio.</span></a><label class="done"><input type="checkbox" data-n="10"> estudado</label></div>
+  </div>
+</section>
+</main>
+<script>
+(() => {
+  const KEY = 'arquitetura-de-aplicacao:estudados';
+  const load = () => { try { return new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) { return new Set(); } };
+  const save = s => { try { localStorage.setItem(KEY, JSON.stringify([...s])); } catch (e) {} };
+  let done = load();
+  const total = 10;
+  function render() {
+    document.querySelectorAll('.idx-item').forEach(el => {
+      const on = done.has(el.dataset.n);
+      el.classList.toggle('is-done', on);
+      el.querySelector('input').checked = on;
+    });
+    document.querySelectorAll('.level').forEach(lv => {
+      const items = [...lv.querySelectorAll('.idx-item')];
+      const k = items.filter(el => done.has(el.dataset.n)).length;
+      const complete = k === items.length;
+      lv.classList.toggle('is-done', complete);
+      lv.querySelector('.level-count').textContent = complete ? 'nível concluído' : k + ' de ' + items.length;
+      const step = document.querySelector('.steps a[href="#lv' + lv.dataset.level + '-h"]');
+      if (step) step.classList.toggle('is-done', complete);
+    });
+    const n = [...done].filter(x => document.querySelector('.idx-item[data-n="' + x + '"]')).length;
+    document.getElementById('prog-text').textContent = n + ' de ' + total + ' exemplos estudados';
+    const bar = document.querySelector('.progress .bar');
+    bar.setAttribute('aria-valuenow', n);
+    bar.firstElementChild.style.width = (100 * n / total) + '%';
+  }
+  document.addEventListener('change', ev => {
+    const n = ev.target.dataset && ev.target.dataset.n;
+    if (!n) return;
+    ev.target.checked ? done.add(n) : done.delete(n);
+    save(done); render();
+  });
+  document.getElementById('reset').addEventListener('click', () => { done = new Set(); save(done); render(); });
+  render();
+})();
+</script>
+</body>
+</html>
