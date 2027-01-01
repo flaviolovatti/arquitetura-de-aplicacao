@@ -71,6 +71,10 @@ O GitHub Actions (`.github/workflows/check.yml`) roda, a cada push, o `run_all.s
 
 O código de cada exemplo fica em `src/main/java/aplicacao/<pacote>`.
 
+## Na prática
+
+O [arquitetura-de-aplicacao-exemplos](https://github.com/flaviolovatti/arquitetura-de-aplicacao-exemplos) ([páginas](https://flaviolovatti.github.io/arquitetura-de-aplicacao-exemplos/)) dá o passo seguinte: uma plataforma de pagamentos que conversa com três bancos simulados, em Go, Java 25 e Rust, com os padrões deste caderno trabalhando juntos sob falha real. Lá aparecem o Service Layer (01), o Data Mapper (03), o Unit of Work (05) e o Optimistic Offline Lock (06) na API de pagamentos e no ledger, o Ports & Adapters (07) no conector bancário, a Clean Architecture (08) na separação entre núcleo e framework, e o monolito modular (10) com o Spring Modulith.
+
 ## Origem
 
 Os exemplos vieram de dois cadernos, na reorganização por tema: 01 a 07 do design-pattern-learning (antes 30, 31, 27, 28, 29, 49 e 26) e 08 a 10 do software-architecture-learning (antes 01, 21 e 04).
