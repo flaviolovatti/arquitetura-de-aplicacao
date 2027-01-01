@@ -335,7 +335,7 @@ P-1 relido → venda R$ 319,20
     </table>
   </div>
   <p class="hint">Um gateway para serviços externos (o <code>PaymentGateway</code> do 26) é a mesma ideia aplicada a uma API em vez de uma tabela: um objeto que encapsula o acesso
-    e fala a língua de quem chama, como o <a href="https://flaviolovatti.github.io/design-pattern-learning/structural/11-adapter.html">Adapter (design-pattern-learning, 11)</a>.</p>
+    e fala a língua de quem chama, como o <a href="https://flaviolovatti.github.io/padroes-gof/nivel-2/06-adapter.html">Adapter (padroes-gof, 06)</a>.</p>
 </section>
 
 <section aria-labelledby="modern-h">
@@ -407,7 +407,7 @@ Um kind que o código não conhece
     <div class="note warn"><h3>Carregamento e identidade</h3><p>O mapper não sabe se o produto já foi carregado nesta requisição nem o que mudou desde a leitura. Isso é o <a href="04-identity-map.html">Identity Map (04)</a> e o <a href="05-unit-of-work.html">Unit of Work (05)</a>, que costumam vir junto.</p></div>
     <div class="note warn"><h3>Relacionamentos</h3><p>Mapear um objeto é fácil; mapear um grafo (pedido → itens → produto) traz carregamento preguiçoso, N+1 e ciclos. É onde os ORMs ganham, e também onde mais surpreendem.</p></div>
     <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Regras que precisam de teste sem banco, herança ou value objects no domínio que a tabela não representa, e um esquema que muda por razões que não são de negócio.</p></div>
-    <div class="note ok"><h3>Repository por cima</h3><p>O mapper é mecânico (linha ↔ objeto). O <a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/24-repository.html">Repository (design-pattern-learning, 24)</a> fica acima dele e fala a língua do domínio: <code>productsOnSale()</code>, não <code>findAll()</code>.</p></div>
+    <div class="note ok"><h3>Repository por cima</h3><p>O mapper é mecânico (linha ↔ objeto). O <a href="https://flaviolovatti.github.io/modelagem-de-dominio/nivel-2/04-repository.html">Repository (modelagem-de-dominio, 04)</a> fica acima dele e fala a língua do domínio: <code>productsOnSale()</code>, não <code>findAll()</code>.</p></div>
   </div>
 </section>
 
@@ -418,13 +418,13 @@ Um kind que o código não conhece
     <table class="t">
       <thead><tr><th>Pattern</th><th>Relação com Data Mapper</th></tr></thead>
       <tbody>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/24-repository.html">Repository (design-pattern-learning, 24)</a></td><td>A coleção na língua do domínio, por agregado. Por baixo, usa um Data Mapper (ou um ORM) para converter linhas em objetos.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/modelagem-de-dominio/nivel-2/04-repository.html">Repository (modelagem-de-dominio, 04)</a></td><td>A coleção na língua do domínio, por agregado. Por baixo, usa um Data Mapper (ou um ORM) para converter linhas em objetos.</td></tr>
         <tr><td>Active Record</td><td>A alternativa: objeto e linha são a mesma coisa. Mais simples quando os formatos coincidem; é o <code>before</code> deste exemplo.</td></tr>
         <tr><td>Table / Row Data Gateway</td><td>Isolam o SQL, mas não convertem para objetos de domínio. Um mapper pode usar um gateway por baixo.</td></tr>
         <tr><td><a href="04-identity-map.html">Identity Map (04)</a></td><td>Fica dentro ou ao lado do mapper e garante um objeto por id na sessão.</td></tr>
         <tr><td><a href="05-unit-of-work.html">Unit of Work (05)</a></td><td>Registra o que mudou e chama o <code>insert</code>/<code>update</code> dos mappers no commit, na ordem certa.</td></tr>
         <tr><td><a href="../nivel-1/02-dto.html">DTO (02)</a></td><td>O mesmo problema na outra borda: o Assembler mapeia domínio ↔ formato da API, como o mapper faz com o banco.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/structural/11-adapter.html">Adapter (design-pattern-learning, 11)</a></td><td>O mapper é um adaptador entre duas representações; a diferença é que ele trabalha nos dois sentidos e conhece as duas.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/padroes-gof/nivel-2/06-adapter.html">Adapter (padroes-gof, 06)</a></td><td>O mapper é um adaptador entre duas representações; a diferença é que ele trabalha nos dois sentidos e conhece as duas.</td></tr>
         <tr><td><a href="../nivel-3/07-ports-and-adapters.html">Ports &amp; Adapters (07)</a></td><td>O mapper mora no adaptador de persistência; o domínio fica no núcleo, sem depender dele.</td></tr>
       </tbody>
     </table>

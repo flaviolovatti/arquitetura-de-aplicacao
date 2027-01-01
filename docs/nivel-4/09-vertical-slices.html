@@ -203,8 +203,8 @@ protected <span class="k">boolean</span> conta(Reserva r) {
   <div class="table-wrap"><table class="t"><thead><tr><th>Vizinho</th><th>Como se relaciona</th></tr></thead><tbody>
     <tr><td><a href="../nivel-3/08-clean-architecture.html">Clean Architecture (08)</a></td><td>Não é o oposto. A regra de dependência continua: a fatia depende do domínio, e o domínio não conhece a fatia. Muda o corte do código de aplicação: em vez de um caso de uso por classe agrupado por camada, um caso de uso por pasta com tudo o que ele precisa.</td></tr>
     <tr><td><a href="10-modular-monolith.html">Monolito modular (10)</a></td><td>Módulos cortam por subdomínio (matrícula, certificados). Fatias cortam por funcionalidade dentro de um módulo. Um módulo pode ser organizado em fatias.</td></tr>
-    <tr><td><a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/02-aggregate.html">DDD tático: fronteira do agregado (software-architecture-learning, 02)</a></td><td>O agregado é onde a regra compartilhada mora. As fatias de escrita passam por ele, e as de leitura podem ler direto, como a agenda.</td></tr>
-    <tr><td><a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/06-fitness-functions.html">Fitness functions (software-architecture-learning, 06)</a></td><td>"Uma fatia não importa outra" é uma regra que se verifica a cada commit, como as de fitness functions.</td></tr>
+    <tr><td><a href="https://flaviolovatti.github.io/modelagem-de-dominio/nivel-1/03-aggregate-boundary.html">DDD tático: fronteira do agregado (modelagem-de-dominio, 03)</a></td><td>O agregado é onde a regra compartilhada mora. As fatias de escrita passam por ele, e as de leitura podem ler direto, como a agenda.</td></tr>
+    <tr><td><a href="https://flaviolovatti.github.io/evolucao-arquitetural/nivel-2/04-fitness-functions.html">Fitness functions (evolucao-arquitetural, 04)</a></td><td>"Uma fatia não importa outra" é uma regra que se verifica a cada commit, como as de fitness functions.</td></tr>
   </tbody></table></div>
 </section>
 
@@ -294,7 +294,7 @@ protected <span class="k">boolean</span> conta(Reserva r) {
     <div class="note"><h3>Um pull request, uma pasta</h3><p>A maioria das mudanças toca uma fatia. Quando um pull request toca três fatias, a pergunta é se ele carrega uma regra que deveria estar no domínio.</p></div>
     <div class="note"><h3>Duas cópias: observe. Três: extraia</h3><p>Código parecido em duas fatias pode ser coincidência. Na terceira, ou quando as cópias precisam mudar juntas, é uma regra, e vai para o domínio.</p></div>
     <div class="note"><h3>Testes por funcionalidade</h3><p>Os testes da demo são escritos contra a API, um grupo por funcionalidade. Eles sobrevivem a qualquer reorganização, e foi por isso que puderam comparar as duas.</p></div>
-    <div class="note"><h3>Migrar aos poucos</h3><p>A funcionalidade que mais muda sai do service primeiro, para a sua pasta. As outras continuam nas camadas até o dia em que alguém precisar mexer nelas, como no <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/05-strangler-fig.html">Strangler Fig (software-architecture-learning, 05)</a>.</p></div>
+    <div class="note"><h3>Migrar aos poucos</h3><p>A funcionalidade que mais muda sai do service primeiro, para a sua pasta. As outras continuam nas camadas até o dia em que alguém precisar mexer nelas, como no <a href="https://flaviolovatti.github.io/evolucao-arquitetural/nivel-3/06-strangler-fig.html">Strangler Fig (evolucao-arquitetural, 06)</a>.</p></div>
   </div>
 </section>
 

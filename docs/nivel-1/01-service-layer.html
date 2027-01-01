@@ -358,7 +358,7 @@ CLI: a marta cancela o P-2004 com o gateway fora do ar
   <div class="notes">
     <div class="note warn"><h3>O anti-pattern ao lado: modelo anêmico</h3><p>Se o <code>if (status == ENVIADO)</code> morasse no serviço, o <code>Order</code> viraria um saco de getters e setters,
       e o próximo serviço que muda status (devolução, troca) teria de lembrar da regra. Serviço coordena; agregado decide.</p></div>
-    <div class="note ok"><h3>Não é um Facade</h3><p>O <a href="https://flaviolovatti.github.io/design-pattern-learning/structural/14-facade.html">Facade (design-pattern-learning, 14)</a> simplifica o uso de subsistemas. O Service Layer define <i>quais operações a aplicação tem</i>,
+    <div class="note ok"><h3>Não é um Facade</h3><p>O <a href="https://flaviolovatti.github.io/padroes-gof/nivel-2/10-facade.html">Facade (padroes-gof, 10)</a> simplifica o uso de subsistemas. O Service Layer define <i>quais operações a aplicação tem</i>,
       com a transação e a segurança de cada uma. Ele pode usar fachadas por baixo.</p></div>
   </div>
 </section>
@@ -450,12 +450,12 @@ CancelOrder(P-9999, marta)   NotFound</pre>
     <table class="t">
       <thead><tr><th>Pattern</th><th>Relação com Service Layer</th></tr></thead>
       <tbody>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/structural/14-facade.html">Facade (design-pattern-learning, 14)</a></td><td>Parecem iguais por fora (uma classe na frente de várias). O Facade simplifica subsistemas; o Service Layer define as operações da aplicação, com transação e segurança.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/padroes-gof/nivel-2/10-facade.html">Facade (padroes-gof, 10)</a></td><td>Parecem iguais por fora (uma classe na frente de várias). O Facade simplifica subsistemas; o Service Layer define as operações da aplicação, com transação e segurança.</td></tr>
         <tr><td><a href="../nivel-3/07-ports-and-adapters.html">Ports &amp; Adapters (07)</a></td><td>O <code>OrderService</code> é uma porta de entrada (um caso de uso); controller, job, CLI e webhook são adaptadores de entrada; as interfaces de <code>Ports</code> são portas de saída.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/behavioral/04-command.html">Command (design-pattern-learning, 04)</a></td><td>O moderno transforma cada operação num comando (record). Com comandos, dá para enfileirar, registrar e repetir operações da aplicação.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/padroes-gof/nivel-3/15-command.html">Command (padroes-gof, 15)</a></td><td>O moderno transforma cada operação num comando (record). Com comandos, dá para enfileirar, registrar e repetir operações da aplicação.</td></tr>
         <tr><td><a href="../nivel-2/05-unit-of-work.html">Unit of Work (05)</a></td><td>O serviço decide onde a transação começa e termina; o Unit of Work registra o que mudou dentro dela e grava tudo de uma vez no fim.</td></tr>
         <tr><td><a href="02-dto.html">DTO (02)</a></td><td>O que entra e sai do serviço para canais remotos: o <code>CancelReceipt</code> é um DTO pequeno, e o serviço não devolve o agregado para o controller serializar.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/24-repository.html">Repository (design-pattern-learning, 24)</a></td><td>O serviço usa o repositório para carregar e salvar o agregado; o repositório não sabe de transação nem de permissão.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/modelagem-de-dominio/nivel-2/04-repository.html">Repository (modelagem-de-dominio, 04)</a></td><td>O serviço usa o repositório para carregar e salvar o agregado; o repositório não sabe de transação nem de permissão.</td></tr>
       </tbody>
     </table>
   </div>
@@ -469,7 +469,7 @@ CancelOrder(P-9999, marta)   NotFound</pre>
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
       <tbody>
-        <tr><td>Spring</td><td><code>@Service</code> + <code>@Transactional</code></td><td>A anotação é a fronteira de transação do serviço. Cuidado: chamada interna (<code>this.cancel()</code>) não passa pelo proxy (veja o <a href="https://flaviolovatti.github.io/design-pattern-learning/structural/12-proxy.html">Proxy (design-pattern-learning, 12)</a>).</td></tr>
+        <tr><td>Spring</td><td><code>@Service</code> + <code>@Transactional</code></td><td>A anotação é a fronteira de transação do serviço. Cuidado: chamada interna (<code>this.cancel()</code>) não passa pelo proxy (veja o <a href="https://flaviolovatti.github.io/padroes-gof/nivel-2/08-proxy.html">Proxy (padroes-gof, 08)</a>).</td></tr>
         <tr><td>Spring Security</td><td><code>@PreAuthorize("hasRole('ATENDENTE')")</code></td><td>A checagem de permissão no método do serviço, não no controller, vale para todos os canais.</td></tr>
         <tr><td>Spring</td><td><code>@TransactionalEventListener(phase = AFTER_COMMIT)</code></td><td>O "e-mail depois do commit" do exemplo, pronto.</td></tr>
         <tr><td>DDD</td><td>application services</td><td>Evans separa serviços de aplicação (coordenam, transação) de serviços de domínio (regra que não cabe num agregado só).</td></tr>

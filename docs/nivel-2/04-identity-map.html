@@ -416,7 +416,7 @@ Depois do close()
     <div class="note warn"><h3>Não é cache</h3><p>O mapa não sabe quando o banco muda. Com escopo de requisição isso não importa; com escopo de aplicação vira cache sem invalidação. Cache de verdade tem TTL, invalidação e limite de tamanho.</p></div>
     <div class="note warn"><h3>Consultas que não passam pelo id</h3><p>Um <code>findByEmail</code> devolve linhas, não ids conhecidos. O mapper precisa conferir cada id no mapa e devolver a instância que já existe, senão a linha do banco sobrescreve mudanças ainda não salvas.</p></div>
     <div class="note warn"><h3>Lotes grandes</h3><p>Um job que lê um milhão de registros numa sessão só guarda um milhão de objetos. Feche a sessão por lote, ou use um acesso sem mapa (<code>StatelessSession</code>, JDBC direto).</p></div>
-    <div class="note warn"><h3>Concorrência entre requisições</h3><p>O mapa resolve a divergência dentro de uma sessão. Duas requisições no mesmo cliente continuam precisando de trava otimista, como a versão do <a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/24-repository.html">Repository (design-pattern-learning, 24)</a>.</p></div>
+    <div class="note warn"><h3>Concorrência entre requisições</h3><p>O mapa resolve a divergência dentro de uma sessão. Duas requisições no mesmo cliente continuam precisando de trava otimista, como a versão do <a href="https://flaviolovatti.github.io/modelagem-de-dominio/nivel-2/04-repository.html">Repository (modelagem-de-dominio, 04)</a>.</p></div>
     <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Modelo de domínio mutável, o mesmo registro alcançado por caminhos diferentes numa operação, ou grafos com referências repetidas e ciclos.</p></div>
     <div class="note ok"><h3>Com ORM</h3><p>Você quase nunca escreve um: o persistence context do JPA já é o Identity Map. O que você decide é o escopo (a transação, a requisição) e quando limpar.</p></div>
   </div>
@@ -431,10 +431,10 @@ Depois do close()
       <tbody>
         <tr><td><a href="03-data-mapper.html">Data Mapper (03)</a></td><td>O mapa mora dentro do mapper: o mapper converte a linha em objeto e registra o objeto antes de devolvê-lo.</td></tr>
         <tr><td><a href="05-unit-of-work.html">Unit of Work (05, próximo)</a></td><td>Usa o mapa para saber o que foi carregado e comparar com o estado lido, gravando só o que mudou, numa transação só. Os dois costumam ter o mesmo escopo.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/24-repository.html">Repository (design-pattern-learning, 24)</a></td><td>A coleção que o domínio vê. Por baixo, o repositório pede ao mapper, que consulta o mapa.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/structural/16-flyweight.html">Flyweight (design-pattern-learning, 16)</a></td><td>Também compartilha instâncias, mas por valor e para economizar memória. O Identity Map compartilha por identidade, para manter uma só versão de cada registro.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/creational/10-singleton.html">Singleton (design-pattern-learning, 10)</a></td><td>O mapa estático é o problema do singleton aplicado aos dados: estado global, vivendo mais do que devia.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/structural/12-proxy.html">Proxy (design-pattern-learning, 12)</a></td><td>O lazy loading registra um proxy (ghost) no mapa e só carrega os campos quando alguém toca neles.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/modelagem-de-dominio/nivel-2/04-repository.html">Repository (modelagem-de-dominio, 04)</a></td><td>A coleção que o domínio vê. Por baixo, o repositório pede ao mapper, que consulta o mapa.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/padroes-gof/nivel-2/12-flyweight.html">Flyweight (padroes-gof, 12)</a></td><td>Também compartilha instâncias, mas por valor e para economizar memória. O Identity Map compartilha por identidade, para manter uma só versão de cada registro.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/padroes-gof/nivel-1/05-singleton.html">Singleton (padroes-gof, 05)</a></td><td>O mapa estático é o problema do singleton aplicado aos dados: estado global, vivendo mais do que devia.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/padroes-gof/nivel-2/08-proxy.html">Proxy (padroes-gof, 08)</a></td><td>O lazy loading registra um proxy (ghost) no mapa e só carrega os campos quando alguém toca neles.</td></tr>
       </tbody>
     </table>
   </div>

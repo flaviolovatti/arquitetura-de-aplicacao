@@ -394,7 +394,7 @@ Pessimistic Offline Lock
   <h2 id="modern-h">Record com versão, conflito como valor e o mesmo contrato em HTTP</h2>
   <p>No moderno, o produto é um record imutável que carrega a própria versão, e editar devolve outro record com a mesma versão. Não tem como montar um salvar sem dizer de onde a
     edição partiu. O conflito deixa de ser exceção: é um dos dois resultados esperados de <code>save</code>, e o tipo selado obriga quem chama a tratá-lo (como no
-    <a href="https://flaviolovatti.github.io/design-pattern-learning/idioms/40-result.html">Result (Either) (design-pattern-learning, 40)</a>). Em HTTP, a versão vira ETag e o salvar exige <code>If-Match</code>.</p>
+    <a href="https://flaviolovatti.github.io/principios-e-idiomas/nivel-2/07-result.html">Result (Either) (principios-e-idiomas, 07)</a>). Em HTTP, a versão vira ETag e o salvar exige <code>If-Match</code>.</p>
   <div class="split">
     <div class="codecol">
       <span class="file-tag">optimisticlock/modern/SaveResult.java · Catalog.java</span>
@@ -470,12 +470,12 @@ O job do ERP baixa 3 unidades enquanto Ana grava o preço:
     </table>
   </div>
   <div class="notes">
-    <div class="note warn"><h3>Granularidade</h3><p>Uma versão por linha é o mais comum, mas a versão certa é a do <a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/48-aggregate.html">Aggregate (design-pattern-learning, 48)</a>. Mudar um item de um pedido incrementa a versão do pedido, senão duas pessoas mexem em itens diferentes e quebram uma regra que vale para o pedido inteiro.</p></div>
+    <div class="note warn"><h3>Granularidade</h3><p>Uma versão por linha é o mais comum, mas a versão certa é a do <a href="https://flaviolovatti.github.io/modelagem-de-dominio/nivel-1/02-aggregate.html">Aggregate (modelagem-de-dominio, 02)</a>. Mudar um item de um pedido incrementa a versão do pedido, senão duas pessoas mexem em itens diferentes e quebram uma regra que vale para o pedido inteiro.</p></div>
     <div class="note warn"><h3>Todo caminho de escrita</h3><p>Um job, um <code>UPDATE</code> em massa ou um script de correção que grava sem incrementar a versão desliga o lock para todo mundo. A versão precisa estar em todo caminho de escrita, e não só na tela.</p></div>
     <div class="note warn"><h3>Contenção alta</h3><p>Se dez pessoas editam o mesmo registro o dia todo, o otimista vira uma fila de conflitos. Aí vale o pessimista, dividir o registro, ou trocar "grave este estado" por comandos de delta ("estoque menos 3"), que podem ser reaplicados.</p></div>
     <div class="note bad"><h3>Quando é excesso</h3><p>Registros que só uma pessoa edita (o próprio perfil), dados só de inserção (logs, eventos) e escritas que já são deltas atômicos (<code>SET stock = stock - 3</code>) não precisam de versão.</p></div>
     <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma tela carrega, a pessoa edita por um tempo e grava o registro inteiro, e mais de uma pessoa ou processo pode fazer isso ao mesmo tempo: back-office, CMS, cadastro, configuração.</p></div>
-    <div class="note ok"><h3>O mesmo no banco e no cluster</h3><p>Dentro de uma transação, o banco resolve com MVCC e níveis de isolamento, no <a href="https://flaviolovatti.github.io/system-design-learning/storage/21-mvcc-isolation.html">MVCC e níveis de isolamento (system-design-learning, 21)</a>. Entre serviços, um lock distribuído usa fencing token, que é uma versão (capítulo 12).</p></div>
+    <div class="note ok"><h3>O mesmo no banco e no cluster</h3><p>Dentro de uma transação, o banco resolve com MVCC e níveis de isolamento, no <a href="https://flaviolovatti.github.io/armazenamento/nivel-2/04-mvcc-isolation.html">MVCC e níveis de isolamento (armazenamento, 04)</a>. Entre serviços, um lock distribuído usa fencing token, que é uma versão (capítulo 12).</p></div>
   </div>
 </section>
 
@@ -488,11 +488,11 @@ O job do ERP baixa 3 unidades enquanto Ana grava o preço:
       <tbody>
         <tr><td><a href="05-unit-of-work.html">Unit of Work (05)</a></td><td>No commit, a unidade de trabalho emite os <code>UPDATE</code>s com a versão no <code>WHERE</code> e desfaz tudo se algum voltar 0 linhas. É assim que o Hibernate faz.</td></tr>
         <tr><td><a href="04-identity-map.html">Identity Map (04)</a></td><td>Garante um objeto por linha dentro de uma sessão. O lock otimista cuida do que o Identity Map não vê: duas sessões, duas telas, dois servidores.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/24-repository.html">Repository (design-pattern-learning, 24)</a> e <a href="03-data-mapper.html">Data Mapper (03)</a></td><td>A conferência da versão mora no <code>save</code> do mapper ou do repositório. Quem chama só vê a exceção ou o <code>Conflict</code>.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/48-aggregate.html">Aggregate (design-pattern-learning, 48)</a></td><td>A versão fica na raiz do agregado, que é a unidade de consistência. Duas edições em partes diferentes do mesmo agregado também conflitam.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/behavioral/19-memento.html">Memento (design-pattern-learning, 19)</a></td><td>A base do merge de três vias é um snapshot do que a tela carregou, guardado para comparar depois, como um memento.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/concurrency/46-immutability.html">Imutabilidade, confinamento e locks (design-pattern-learning, 46)</a></td><td>Lá os locks protegem a memória dentro de um processo, por microssegundos. Aqui o "lock" é uma coluna, vale entre requests e dura minutos. O compare-and-set é a mesma ideia do <code>AtomicReference</code>.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/idioms/40-result.html">Result (Either) (design-pattern-learning, 40)</a></td><td><code>Saved | Conflict</code> trata o conflito como resultado esperado, com um <code>switch</code> exaustivo, em vez de uma exceção que alguém esquece de pegar.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/modelagem-de-dominio/nivel-2/04-repository.html">Repository (modelagem-de-dominio, 04)</a> e <a href="03-data-mapper.html">Data Mapper (03)</a></td><td>A conferência da versão mora no <code>save</code> do mapper ou do repositório. Quem chama só vê a exceção ou o <code>Conflict</code>.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/modelagem-de-dominio/nivel-1/02-aggregate.html">Aggregate (modelagem-de-dominio, 02)</a></td><td>A versão fica na raiz do agregado, que é a unidade de consistência. Duas edições em partes diferentes do mesmo agregado também conflitam.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/padroes-gof/nivel-3/18-memento.html">Memento (padroes-gof, 18)</a></td><td>A base do merge de três vias é um snapshot do que a tela carregou, guardado para comparar depois, como um memento.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/concorrencia-e-desempenho/nivel-1/01-immutability.html">Imutabilidade, confinamento e locks (concorrencia-e-desempenho, 01)</a></td><td>Lá os locks protegem a memória dentro de um processo, por microssegundos. Aqui o "lock" é uma coluna, vale entre requests e dura minutos. O compare-and-set é a mesma ideia do <code>AtomicReference</code>.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/principios-e-idiomas/nivel-2/07-result.html">Result (Either) (principios-e-idiomas, 07)</a></td><td><code>Saved | Conflict</code> trata o conflito como resultado esperado, com um <code>switch</code> exaustivo, em vez de uma exceção que alguém esquece de pegar.</td></tr>
       </tbody>
     </table>
   </div>
@@ -501,7 +501,7 @@ O job do ERP baixa 3 unidades enquanto Ana grava o preço:
 <section aria-labelledby="mkt-h">
   <span class="eyebrow">Mercado</span>
   <h2 id="mkt-h">Como o mercado usa</h2>
-  <p>A versão no <code>WHERE</code> é universal: ORMs, bancos de documentos, APIs HTTP e o Kubernetes oferecem o mesmo compare-and-set. O <a href="https://flaviolovatti.github.io/software-architecture-learning/architecture/02-aggregate.html">DDD tático: fronteira do agregado (software-architecture-learning, 02)</a> conta esses conflitos para escolher a fronteira do agregado; aqui o foco está nos lugares onde o lock otimista falha em silêncio: na API HTTP, em atualizações em massa e em filtros que parecem cuidar da concorrência mas só cuidam de cache.</p>
+  <p>A versão no <code>WHERE</code> é universal: ORMs, bancos de documentos, APIs HTTP e o Kubernetes oferecem o mesmo compare-and-set. O <a href="https://flaviolovatti.github.io/modelagem-de-dominio/nivel-1/03-aggregate-boundary.html">DDD tático: fronteira do agregado (modelagem-de-dominio, 03)</a> conta esses conflitos para escolher a fronteira do agregado; aqui o foco está nos lugares onde o lock otimista falha em silêncio: na API HTTP, em atualizações em massa e em filtros que parecem cuidar da concorrência mas só cuidam de cache.</p>
     <div class="table-wrap">
     <table class="t">
       <thead><tr><th>Onde</th><th>Exemplo</th><th>Observação</th></tr></thead>
@@ -591,7 +591,7 @@ ResponseEntity&lt;?&gt; put(<span class="k">@PathVariable</span> String sku,
       <p class="hint">A tela de Bruno recebe 412 com os valores atuais e decide (merge ou recarregar), em vez de apagar o preço de Ana. O job de reajuste sobe a versão: telas abertas antes dele também conflitam, em vez de gravar o preço antigo por cima.</p>
     </div>
   </div>
-  <p>Aqui fica o mecanismo: a versão no WHERE e a política para o conflito. O contrato HTTP por inteiro (comparação forte e fraca de ETags, o 304 do GET condicional, quando responder 412 e quando 428, e o erro no formato Problem Details) está no <a href="https://flaviolovatti.github.io/api-design-learning/rest/01-recursos-rest.html">Design de recursos REST (api-design-learning, 01)</a>.</p>
+  <p>Aqui fica o mecanismo: a versão no WHERE e a política para o conflito. O contrato HTTP por inteiro (comparação forte e fraca de ETags, o 304 do GET condicional, quando responder 412 e quando 428, e o erro no formato Problem Details) está no <a href="https://flaviolovatti.github.io/apis/nivel-1/01-recursos-rest.html">Design de recursos REST (apis, 01)</a>.</p>
 </section>
 
 <section aria-labelledby="prod-h">

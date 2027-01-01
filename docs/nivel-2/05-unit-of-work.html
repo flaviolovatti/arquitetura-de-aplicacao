@@ -450,7 +450,7 @@ Moderno: a regra recusa antes do BEGIN
     <div class="note warn"><h3>Transação longa</h3><p>A unidade dura uma operação de negócio, não uma tela aberta. Segurar a transação enquanto o usuário pensa, ou durante uma chamada HTTP, prende locks e conexões.</p></div>
     <div class="note warn"><h3>Unidade grande demais</h3><p>Importar 100 mil linhas numa unidade só guarda 100 mil objetos e snapshots em memória e faz um commit gigante. Em lotes, faça um commit por bloco.</p></div>
     <div class="note warn"><h3>O mundo fora do banco</h3><p>E-mail, fila e webhook não voltam com ROLLBACK. Dispare depois do commit, ou grave o evento numa tabela de saída (Outbox) na mesma transação e publique a partir dela.</p></div>
-    <div class="note warn"><h3>Concorrência</h3><p>A unidade garante tudo ou nada, não que ninguém mudou a linha desde a leitura. A atualização perdida continua possível: combine com a trava otimista do <a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/24-repository.html">Repository (design-pattern-learning, 24)</a>.</p></div>
+    <div class="note warn"><h3>Concorrência</h3><p>A unidade garante tudo ou nada, não que ninguém mudou a linha desde a leitura. A atualização perdida continua possível: combine com a trava otimista do <a href="https://flaviolovatti.github.io/modelagem-de-dominio/nivel-2/04-repository.html">Repository (modelagem-de-dominio, 04)</a>.</p></div>
     <div class="note ok"><h3>Sinal de que vale a pena</h3><p>Uma operação de negócio que muda várias tabelas ou agregados e precisa ser tudo ou nada, com regras espalhadas em objetos que não deveriam saber de transação.</p></div>
     <div class="note ok"><h3>Com ORM</h3><p>Você provavelmente já usa uma: o <code>EntityManager</code> é uma unidade de trabalho. Saber como ela funciona explica o flush, o dirty checking e a ordem dos comandos no log.</p></div>
   </div>
@@ -464,11 +464,11 @@ Moderno: a regra recusa antes do BEGIN
       <thead><tr><th>Pattern</th><th>Relação com Unit of Work</th></tr></thead>
       <tbody>
         <tr><td><a href="04-identity-map.html">Identity Map (04)</a></td><td>Mora dentro da unidade: <code>loaded(table, id)</code> devolve o objeto já carregado, e é por isso que pedir o SKU-1 duas vezes dá um SELECT e uma escrita.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/architecture/24-repository.html">Repository (design-pattern-learning, 24)</a></td><td>O repositório carrega e registra; quem faz o commit é a unidade. Um <code>save()</code> que grava na hora, em cada repositório, é exatamente o "antes" deste exemplo.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/modelagem-de-dominio/nivel-2/04-repository.html">Repository (modelagem-de-dominio, 04)</a></td><td>O repositório carrega e registra; quem faz o commit é a unidade. Um <code>save()</code> que grava na hora, em cada repositório, é exatamente o "antes" deste exemplo.</td></tr>
         <tr><td><a href="03-data-mapper.html">Data Mapper (03)</a></td><td>A unidade decide <em>quando</em> e <em>em que ordem</em> escrever; o mapper decide <em>como</em> um objeto vira linha. O <code>Loader</code> aqui é um mapper mínimo.</td></tr>
         <tr><td><a href="../nivel-1/01-service-layer.html">Service Layer (01)</a></td><td>O serviço de aplicação é o lugar natural para abrir e fechar a unidade: uma operação de negócio, uma unidade, um commit.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/behavioral/04-command.html">Command (design-pattern-learning, 04)</a></td><td>O <code>Change</code> do moderno é um comando como dado: dá para listar, mesclar, ordenar e registrar antes de executar.</td></tr>
-        <tr><td><a href="https://flaviolovatti.github.io/design-pattern-learning/behavioral/19-memento.html">Memento (design-pattern-learning, 19)</a></td><td>O snapshot do <code>registerClean</code> é um memento das colunas, usado para descobrir o que mudou, não para restaurar.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/padroes-gof/nivel-3/15-command.html">Command (padroes-gof, 15)</a></td><td>O <code>Change</code> do moderno é um comando como dado: dá para listar, mesclar, ordenar e registrar antes de executar.</td></tr>
+        <tr><td><a href="https://flaviolovatti.github.io/padroes-gof/nivel-3/18-memento.html">Memento (padroes-gof, 18)</a></td><td>O snapshot do <code>registerClean</code> é um memento das colunas, usado para descobrir o que mudou, não para restaurar.</td></tr>
       </tbody>
     </table>
   </div>
