@@ -73,4 +73,4 @@ O código de cada exemplo fica em `src/main/java/aplicacao/<pacote>`.
 
 ## Origem
 
-Os exemplos vieram de dois cadernos, na reorganização por tema: 01 a 07 do [design-pattern-learning](https://github.com/flaviolovatti/design-pattern-learning) (antes 30, 31, 27, 28, 29, 49 e 26) e 08 a 10 do [software-architecture-learning](https://github.com/flaviolovatti/software-architecture-learning) (antes 01, 21 e 04).
+Os exemplos vieram de dois cadernos, na reorganização por tema: 01 a 07 do design-pattern-learning (antes 30, 31, 27, 28, 29, 49 e 26) e 08 a 10 do software-architecture-learning (antes 01, 21 e 04).
